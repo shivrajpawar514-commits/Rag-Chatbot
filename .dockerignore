@@ -1,0 +1,16 @@
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+.git/
+.github/
+.vscode/
+data/vectorstore/
+data/project_config.json
+.env
+*.log
+tests/

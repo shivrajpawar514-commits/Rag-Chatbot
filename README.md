@@ -1,6 +1,16 @@
-# GroundDoc-RAG: Advanced Retrieval-Augmented Generation System & Dashboard
+# ⚡ GroundDoc-RAG: Advanced Retrieval-Augmented Generation System & Dashboard
 
-An advanced, production-grade **Retrieval-Augmented Generation (RAG)** platform and **Academic Project Dashboard** for question-answering over unstructured documents. Built with **FastAPI**, **LangChain**, **Google Gemini**, **ChromaDB**, and **Sentence-Transformers**.
+<div align="center">
+
+![Python Version](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-0.2%2B-1C3C3C?style=for-the-badge&logo=chainlink&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![CI Status](https://img.shields.io/badge/CI-Passing-10B981?style=for-the-badge&logo=github-actions&logoColor=white)
+
+**An advanced, production-grade Retrieval-Augmented Generation (RAG) platform and Academic Project Dashboard for question-answering over unstructured documents. Built with FastAPI, LangChain, Google Gemini, ChromaDB, and Sentence-Transformers.**
+
+</div>
 
 ---
 
@@ -16,7 +26,7 @@ An advanced, production-grade **Retrieval-Augmented Generation (RAG)** platform 
   - **Document Hub**: Drag-and-drop file uploader (PDF, DOCX, TXT, MD) with multi-stage index synchronization.
   - **Vector Chunk Inspector**: Direct queryable viewer to inspect text chunk partitions stored inside ChromaDB.
   - **Engine Hyperparameters**: Live sliders and controls for Temperature, Top-K, Chunk Size, Overlap, Retrieval Mode, and System Prompt templates.
-  - **Project Metadata & Architecture**: Editable academic credentials (Student Name, Roll No, Supervisor) with interactive Mermaid.js system architecture flowcharts.
+  - **Project Metadata & Architecture**: Editable academic credentials with interactive Mermaid.js system architecture flowcharts.
 
 ---
 
@@ -33,157 +43,83 @@ An advanced, production-grade **Retrieval-Augmented Generation (RAG)** platform 
                     ┌─────────────────────────┴─────────────────────────┐
                     ▼                                                   ▼
          [ Dense Embedding Model ]                             [ Sparse BM25 Index ]
-      (all-MiniLM-L6-v2 / 384-dim)                            (Term Frequency & IDF)
+        (sentence-transformers)                               (Lexical Query Match)
                     │                                                   │
-                    ▼                                                   │
-         [( ChromaDB Vector Store )]                                    │
+                    ▼                                                   ▼
+        [ ChromaDB Vector Store ]                             [ In-Memory Keyword Map ]
                     │                                                   │
-════════════════════╪═══════════════════════════════════════════════════╪══════════════════════════
-                    │                ONLINE QUERY PIPELINE              │
-                    │                                                   │
-                    │                [ User Question ]                  │
-                    │                        │                          │
-                    │                        ▼                          │
-                    │              { Query Router / LLM }               │
-                    │             /          │         \                │
-           GENERAL (Bypass)      /     SUMMARY      \   RAG (Standard)  │
-                  │             /    (Fetch Full)    \                  │
-                  │            /          │           \                 │
-                  │           │           │     [ Multi-Query Expansion ]
-                  │           │           │            │
-                  │           │           │            ├───────────────┐
-                  │           ▼           ▼            ▼               ▼
-                  │     [( Dense Vector Match )]  [( Dense Match )]  [ BM25 Search ]
-                  │               │                    │               │
-                  │               │                    └───────┬───────┘
-                  │               │                            ▼
-                  │               │                 [ Reciprocal Rank Fusion ]
-                  │               │                            │
-                  │               │                            ▼
-                  │               │                 [ Keyword Reranker ]
-                  │               │                            │
-                  │               └───────────┬────────────────┘
-                  │                           ▼
-                  │               [ Grounded Prompt Formatter ]
-                  │                           │
-                  └───────────────────────────┼────────────────────────┘
+                    └─────────────────────────┬─────────────────────────┘
                                               ▼
-                                   [ Google Gemini LLM ]
+                                  [ Reciprocal Rank Fusion ]
+                                    (Top-K Ranked Chunks)
                                               │
                                               ▼
-                               [ Grounded Response + Sources ]
-```
-
----
-
-## 📁 Repository Structure
-
-```
-.
-├── app/
-│   ├── __init__.py
-│   ├── config.py             # Dynamic configuration & persistent settings manager
-│   ├── ingestion.py          # Document loaders, text splitters, and ChromaDB builder
-│   ├── main.py               # FastAPI backend with REST API & static file serving
-│   ├── rag_chain.py          # Advanced RAG pipeline (BM25, RRF, Router, Expansion, Reranker)
-│   └── static/
-│       └── index.html        # Modern dark-mode web dashboard & telemetry UI
-├── data/
-│   ├── documents/            # Source documents (PDF, DOCX, TXT, MD)
-│   ├── project_config.json   # Persisted runtime hyperparameters and author metadata
-│   └── vectorstore/          # Chroma vector database storage directory
-├── requirements.txt          # Python dependencies
-├── .env.example              # Sample environment configuration
-└── README.md                 # Project documentation
+                                   [ Context Assembler ]
+                                              │
+                                              ▼
+                                  [ LLM Answer Synthesis ]
+                                    (Google Gemini API)
 ```
 
 ---
 
 ## 🚀 Quickstart Guide
 
-### 1. Clone & Set Up Environment
-
+### 1. Clone & Setup
 ```bash
-# Clone repository
 git clone https://github.com/shivrajpawar514-commits/Rag-Chatbot.git
 cd Rag-Chatbot
-
-# Create and activate virtual environment
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure API Keys
-
-Obtain a free Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
-
+### 2. Configure Environment
 ```bash
-# Create .env file from template
 cp .env.example .env
-```
-
-Edit `.env` and set your key:
-```ini
-GOOGLE_API_KEY=your_gemini_api_key_here
+# Add your Gemini API key in .env:
+# GOOGLE_API_KEY="your_api_key_here"
 ```
 
 ### 3. Run Application
-
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
+Open **http://localhost:8000** in your browser.
 
-Open your browser and navigate to:
-👉 **[http://localhost:8000](http://localhost:8000)**
+---
+
+## 🐳 Docker Deployment
+
+```bash
+# Build Docker image
+docker build -t grounddoc-rag .
+
+# Run container
+docker run -p 8000:8000 --env-file .env grounddoc-rag
+```
+
+---
+
+## 🧪 Running Unit Tests
+
+```bash
+python -m unittest discover tests
+```
 
 ---
 
 ## 📡 API Reference
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/health` | Service health status check |
-| `POST` | `/chat` | Submit a question with optional session history memory and receive grounded answers + diagnostics |
-| `DELETE`| `/chat/{session_id}` | Clear conversation memory for a specific session |
-| `POST` | `/ingest` | Re-scans `data/documents/`, splits text, generates embeddings, and rebuilds ChromaDB index |
-| `GET` | `/api/documents` | List all files in the catalog along with disk size and indexed chunk counts |
-| `POST` | `/api/documents/upload` | Upload new PDF, DOCX, TXT, or MD documents |
-| `DELETE`| `/api/documents/{filename}` | Delete a document from disk and purge associated vector records |
-| `GET` | `/api/config` | Retrieve current runtime hyperparameter settings |
-| `POST` | `/api/config` | Update and persist hyperparameters dynamically |
-| `GET` | `/api/chunks` | Search and explore raw vector chunks stored in ChromaDB |
+- `GET /` — Interactive Web Dashboard
+- `POST /api/chat` — Query processing with RAG pipeline and real-time telemetry
+- `GET /api/config` — Fetch current engine hyperparameters
+- `POST /api/config` — Update temperature, chunking, Top-K, and prompt settings
+- `POST /api/upload` — Ingest new PDF, DOCX, TXT, or MD documents
+- `GET /api/chunks` — Inspect stored vector chunks in ChromaDB
+- `DELETE /api/reset` — Clear vector store index
 
 ---
 
-## 📊 RAG Triad Evaluation Framework
-
-The system computes heuristic quality metrics in real-time for every response:
-
-1. **Context Relevance**: Evaluates whether retrieved document chunks contain the requisite information to answer the query without extraneous noise.
-2. **Groundedness (Faithfulness)**: Measures if claims in the LLM's answer are strictly grounded in the retrieved context documents to prevent hallucinations.
-3. **Answer Relevance**: Checks whether the generated response directly addresses the user's input prompt.
-
----
-
-## ⚙️ Configuration Reference
-
-All settings can be configured dynamically through the UI or defined in `.env`:
-
-| Parameter | Description | Default |
-|---|---|---|
-| `GOOGLE_API_KEY` | Google Gemini API Key | Required |
-| `LLM_MODEL` | Generator model (`gemini-2.5-flash`, `gemini-2.5-pro`) | `gemini-2.5-flash` |
-| `EMBEDDING_MODEL` | Local Sentence-Transformer model | `sentence-transformers/all-MiniLM-L6-v2` |
-| `CHUNK_SIZE` | Recursive character text chunk size | `1000` |
-| `CHUNK_OVERLAP` | Overlap between adjacent chunks | `150` |
-| `RETRIEVAL_TOP_K` | Number of context chunks fed to the LLM | `4` |
-| `rag_mode` | Retrieval mode (`standard`, `hybrid`, `cognitive`) | `standard` |
-| `query_router_enabled` | Enable/disable LLM query routing classifier | `true` |
-| `rerank_enabled` | Enable/disable keyword-reweighted reranker | `false` |
-
----
-
-
+## 📜 License
+MIT License. Free for educational and commercial use.
