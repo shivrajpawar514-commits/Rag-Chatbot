@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Builds an advanced retrieval-augmented generation chain with:
 - Query Routing (GENERAL vs. SUMMARY vs. RAG)
@@ -5,6 +6,8 @@ Builds an advanced retrieval-augmented generation chain with:
 - Hybrid Search (Dense Vector + Sparse BM25 Keyword Search)
 - Reciprocal Rank Fusion (RRF)
 - Heuristic Keyword-Reweighted Reranker
+- Prompt Injection Defense & Untrusted Context Fencing
+- Structured Citations with Page/Chunk References and Passage Support Verification
 - Full execution logging and diagnostic telemetry
 """
 import time
@@ -12,13 +15,27 @@ import re
 import math
 from typing import List, Tuple, Dict, Any
 
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.documents import Document
+try:
+    from langchain_google_genai import ChatGoogleGenerativeAI
+    from langchain_core.output_parsers import StrOutputParser
+    from langchain_core.prompts import ChatPromptTemplate
+    from langchain_core.documents import Document
+    HAS_LANGCHAIN = True
+except ImportError:
+    HAS_LANGCHAIN = False
+    Document = Any
+    ChatGoogleGenerativeAI = Any
+    StrOutputParser = Any
+    ChatPromptTemplate = Any
 
 from app import config
 from app.ingestion import load_vectorstore
+from app.security import (
+    format_untrusted_context,
+    validate_llm_output,
+    scan_for_prompt_injection,
+)
+from app.citations import build_and_verify_citations
 
 # ---------- Zero-Dependency BM25 Sparse Keyword Search ----------
 
@@ -40,7 +57,6 @@ class SimpleBM25:
         
         for item in corpus:
             text = item["text"].lower()
-            # Simple tokenization: keep words of alphanumeric characters
             tokens = re.findall(r'\b\w+\b', text)
             self.doc_lens.append(len(tokens))
             total_len += len(tokens)
@@ -51,16 +67,13 @@ class SimpleBM25:
             
             self.doc_term_freqs.append(term_freq)
             
-            # Increment document frequencies
             for token in term_freq.keys():
                 df[token] = df.get(token, 0) + 1
                 
         self.avg_doc_len = total_len / max(1, self.corpus_size)
         
-        # Calculate IDF for all seen terms
         self.idf = {}
         for term, count in df.items():
-            # Standard BM25 IDF formulation
             self.idf[term] = math.log((self.corpus_size - count + 0.5) / (count + 0.5) + 1.0)
 
     def score(self, query: str) -> List[float]:
@@ -77,8 +90,6 @@ class SimpleBM25:
                 if token in self.idf:
                     tf = term_freqs.get(token, 0)
                     idf = self.idf[token]
-                    
-                    # BM25 tf scaling
                     numerator = tf * (self.k1 + 1.0)
                     denominator = tf + self.k1 * (1.0 - self.b + self.b * (doc_len / self.avg_doc_len))
                     score += idf * (numerator / denominator)
@@ -95,14 +106,14 @@ def format_docs(docs: List[Document]) -> str:
     blocks = []
     for d in docs:
         source = d.metadata.get("source", "unknown")
-        blocks.append(f"--- from {source} ---\n{d.page_content}")
+        page = d.metadata.get("page", 1)
+        chunk_id = d.metadata.get("chunk_id", "unknown")
+        blocks.append(f"--- from {source} (Page {page}, Chunk {chunk_id}) ---\n{d.page_content}")
     return "\n\n".join(blocks)
 
 
 def calculate_rag_metrics(question: str, context: str, answer: str) -> Dict[str, float]:
-    """
-    Calculate deterministic heuristic RAG evaluation metrics (0 to 100).
-    """
+    """Calculate deterministic heuristic RAG evaluation metrics (0 to 100)."""
     def get_keywords(text: str) -> set:
         words = re.findall(r'\b[a-zA-Z]{4,}\b', text.lower())
         return set(words)
@@ -152,7 +163,7 @@ def calculate_rag_metrics(question: str, context: str, answer: str) -> Dict[str,
 # ---------- Advanced RAG Pipeline ----------
 
 class RAGPipeline:
-    """Wraps retriever + LLM chain with query routing, hybrid search, RRF and reranker."""
+    """Wraps retriever + LLM chain with query routing, hybrid search, RRF, reranker, and security fencing."""
 
     def __init__(self):
         if not config.GOOGLE_API_KEY:
@@ -161,7 +172,7 @@ class RAGPipeline:
             )
         self._vectorstore = None
         self._bm25_instance = None
-        self._corpus_cache = [] # Cache items: {"text": str, "source": str, "doc_obj": Document, "id": str}
+        self._corpus_cache = []
 
     @property
     def vectorstore(self):
@@ -189,13 +200,20 @@ class RAGPipeline:
                 for idx, text in enumerate(db_data["documents"]):
                     metas = db_data["metadatas"]
                     source = metas[idx].get("source", "unknown") if metas else "unknown"
+                    page = metas[idx].get("page", 1) if metas else 1
+                    chunk_id = metas[idx].get("chunk_id", f"{source}:p{page}:c{idx}") if metas else f"{source}:p{page}:c{idx}"
                     doc_id = db_data["ids"][idx] if db_data["ids"] else str(idx)
                     
-                    doc_obj = Document(page_content=text, metadata={"source": source})
-                    corpus.append({"text": text, "source": source, "id": doc_id})
+                    doc_obj = Document(
+                        page_content=text,
+                        metadata={"source": source, "page": page, "chunk_id": chunk_id}
+                    )
+                    corpus.append({"text": text, "source": source, "page": page, "chunk_id": chunk_id, "id": doc_id})
                     self._corpus_cache.append({
                         "text": text,
                         "source": source,
+                        "page": page,
+                        "chunk_id": chunk_id,
                         "doc_obj": doc_obj,
                         "id": doc_id
                     })
@@ -228,7 +246,7 @@ class RAGPipeline:
         scores = self._bm25_instance.score(query)
         scored_docs = []
         for idx, score in enumerate(scores):
-            if score > 0.0: # Only keep documents with keyword matches
+            if score > 0.0:
                 scored_docs.append((self._corpus_cache[idx], score))
         
         scored_docs.sort(key=lambda x: x[1], reverse=True)
@@ -237,18 +255,18 @@ class RAGPipeline:
     def ask(self, question: str, history: List[Tuple[str, str]] = None) -> dict:
         """
         Runs the RAG pipeline using configured dynamic retrieval strategies.
+        Returns synthesized response, verified citations, and telemetry.
         """
-        # Load hyperparams
         top_k = config._config_state["retrieval_top_k"]
         temperature = config._config_state["llm_temperature"]
         model_name = config._config_state["llm_model"]
         max_tokens = config._config_state["llm_max_tokens"]
         system_prompt_template = config._config_state["system_prompt"]
         
-        # Advanced switches
-        rag_mode = config._config_state.get("rag_mode", "standard") # standard | hybrid | cognitive
+        rag_mode = config._config_state.get("rag_mode", "standard")
         rerank_enabled = config._config_state.get("rerank_enabled", False)
         query_router_enabled = config._config_state.get("query_router_enabled", True)
+        prompt_injection_defense = config._config_state.get("prompt_injection_defense", True)
 
         start_time = time.time()
         routing_decision = "RAG"
@@ -281,34 +299,37 @@ Output ONLY the category name: GENERAL, SUMMARY, or RAG. Do not write anything e
         retrieved_chunks = []
 
         if routing_decision == "GENERAL":
-            # Bypassed retrieval
             context = "(General conversation - retrieval bypassed)"
             retrieval_latency = time.time() - start_retrieval
 
         elif routing_decision == "SUMMARY":
-            # Retrieve all documents to generate summary
             try:
                 db_data = self.vectorstore.get()
                 if db_data and "documents" in db_data:
-                    for idx, text in enumerate(db_data["documents"][:10]): # cap to 10 chunks to fit context window
+                    for idx, text in enumerate(db_data["documents"][:10]):
                         metas = db_data["metadatas"]
                         source = metas[idx].get("source", "unknown") if metas else "unknown"
-                        docs.append(Document(page_content=text, metadata={"source": source}))
+                        page = metas[idx].get("page", 1) if metas else 1
+                        chunk_id = metas[idx].get("chunk_id", f"{source}:p{page}:c{idx}") if metas else f"{source}:p{page}:c{idx}"
+                        doc_obj = Document(
+                            page_content=text,
+                            metadata={"source": source, "page": page, "chunk_id": chunk_id}
+                        )
+                        docs.append(doc_obj)
+                        retrieved_chunks.append({
+                            "text": text,
+                            "source": source,
+                            "page": page,
+                            "chunk_id": chunk_id,
+                            "similarity": 99.0,
+                        })
             except Exception:
                 pass
                 
-            context = format_docs(docs)
             retrieval_latency = time.time() - start_retrieval
-            retrieved_chunks = [{
-                "text": d.page_content,
-                "source": d.metadata.get("source", "unknown"),
-                "similarity": 99.0
-            } for d in docs]
 
-        else: # Standard RAG routing
-            # Standard, Hybrid, or Cognitive RAG
+        else: # Standard, Hybrid, or Cognitive RAG
             if rag_mode == "cognitive":
-                # Multi-Query Expansion
                 expand_prompt = f"""Generate exactly 3 alternative search queries for the user question. Focus on keywords, synonyms, and different phrasing.
 Return them as a numbered list, one per line. Do not write any introduction or notes.
 
@@ -320,7 +341,6 @@ Question: "{question}"
                     if line_cleaned:
                         expanded_queries.append(line_cleaned)
 
-                # Fetch documents for original + expanded queries
                 queries_to_run = [question] + expanded_queries[:3]
                 all_docs_and_scores = []
                 seen_texts = set()
@@ -336,7 +356,6 @@ Question: "{question}"
                     except Exception:
                         pass
                 
-                # Sort combined results by vector distance
                 all_docs_and_scores.sort(key=lambda x: x[1])
                 selected = all_docs_and_scores[:top_k]
                 
@@ -346,17 +365,16 @@ Question: "{question}"
                     retrieved_chunks.append({
                         "text": d.page_content,
                         "source": d.metadata.get("source", "unknown"),
+                        "page": d.metadata.get("page", 1),
+                        "chunk_id": d.metadata.get("chunk_id", f"{d.metadata.get('source', 'unknown')}:c0"),
                         "similarity": round(similarity, 1)
                     })
-                context = format_docs(docs)
                 retrieval_latency = time.time() - start_retrieval
 
             elif rag_mode == "hybrid":
-                # Dense Vector Search + Sparse BM25 Keyword Search + Reciprocal Rank Fusion (RRF)
                 n_fusion = top_k * 3
                 k_rrf = 60.0
                 
-                # 1. Vector Rank Map
                 try:
                     v_res = self.vectorstore.similarity_search_with_score(question, k=n_fusion)
                 except Exception:
@@ -365,22 +383,25 @@ Question: "{question}"
                 v_ranks = {}
                 for idx, (doc, score) in enumerate(v_res):
                     key = (doc.page_content, doc.metadata.get("source", "unknown"))
-                    v_ranks[key] = (idx + 1, score)
+                    v_ranks[key] = (idx + 1, score, doc.metadata.get("page", 1), doc.metadata.get("chunk_id", ""))
 
-                # 2. BM25 Rank Map
                 b_res = self._bm25_search(question, k=n_fusion)
                 b_ranks = {}
                 for idx, (doc_dict, score) in enumerate(b_res):
                     key = (doc_dict["text"], doc_dict["source"])
-                    b_ranks[key] = (idx + 1, score)
+                    b_ranks[key] = (idx + 1, score, doc_dict.get("page", 1), doc_dict.get("chunk_id", ""))
 
-                # 3. Apply RRF Rank Score calculation
                 all_keys = set(v_ranks.keys()).union(set(b_ranks.keys()))
                 rrf_list = []
                 for key in all_keys:
-                    vr, v_score = v_ranks.get(key, (None, None))
-                    br, b_score = b_ranks.get(key, (None, None))
+                    vr_info = v_ranks.get(key, (None, None, 1, ""))
+                    br_info = b_ranks.get(key, (None, None, 1, ""))
+                    vr, v_score, v_page, v_chunk = vr_info
+                    br, b_score, b_page, b_chunk = br_info
                     
+                    page = v_page or b_page or 1
+                    chunk_id = v_chunk or b_chunk or f"{key[1]}:c0"
+
                     rrf_score = 0.0
                     if vr is not None:
                         rrf_score += 1.0 / (k_rrf + vr)
@@ -388,25 +409,28 @@ Question: "{question}"
                         rrf_score += 1.0 / (k_rrf + br)
                         
                     doc_text, doc_source = key
-                    doc_obj = Document(page_content=doc_text, metadata={"source": doc_source})
+                    doc_obj = Document(
+                        page_content=doc_text,
+                        metadata={"source": doc_source, "page": page, "chunk_id": chunk_id}
+                    )
                     
-                    # Convert score to similarity index
                     if v_score is not None:
                         similarity = max(10.0, min(99.0, (1.0 - (v_score / 1.6)) * 100.0))
                     else:
-                        similarity = min(90.0, max(20.0, 30.0 + b_score * 5.0))
+                        similarity = min(90.0, max(20.0, 30.0 + (b_score or 0) * 5.0))
                         
                     rrf_list.append({
                         "doc_obj": doc_obj,
                         "text": doc_text,
                         "source": doc_source,
+                        "page": page,
+                        "chunk_id": chunk_id,
                         "vector_rank": vr or "N/A",
                         "bm25_rank": br or "N/A",
                         "rrf_score": rrf_score,
                         "similarity": round(similarity, 1)
                     })
 
-                # Sort by RRF score descending
                 rrf_list.sort(key=lambda x: x["rrf_score"], reverse=True)
                 selected_rrf = rrf_list[:top_k]
                 
@@ -415,19 +439,21 @@ Question: "{question}"
                     retrieved_chunks.append({
                         "text": item["text"],
                         "source": item["source"],
+                        "page": item["page"],
+                        "chunk_id": item["chunk_id"],
                         "similarity": item["similarity"],
                         "vector_rank": item["vector_rank"],
                         "bm25_rank": item["bm25_rank"],
                         "rrf_score": round(item["rrf_score"], 5)
                     })
-                    # Log for UI hybrid rank details
                     hybrid_fusion_log.append({
                         "source": item["source"],
+                        "page": item["page"],
+                        "chunk_id": item["chunk_id"],
                         "vector_rank": item["vector_rank"],
                         "bm25_rank": item["bm25_rank"],
                         "rrf_score": round(item["rrf_score"], 5)
                     })
-                context = format_docs(docs)
                 retrieval_latency = time.time() - start_retrieval
 
             else:
@@ -443,24 +469,21 @@ Question: "{question}"
                     retrieved_chunks.append({
                         "text": d.page_content,
                         "source": d.metadata.get("source", "unknown"),
+                        "page": d.metadata.get("page", 1),
+                        "chunk_id": d.metadata.get("chunk_id", f"{d.metadata.get('source', 'unknown')}:c0"),
                         "similarity": round(similarity, 1)
                     })
-                context = format_docs(docs)
                 retrieval_latency = time.time() - start_retrieval
 
         # --- 3. Keyword-Reweighted Reranker ---
         if rerank_enabled and routing_decision == "RAG" and retrieved_chunks:
-            # Score chunks based on exact keyword match overlap with query
-            q_tokens = set(re.findall(r'\b\w{3,}\b', question.lower())) # ignore words <= 2 chars
+            q_tokens = set(re.findall(r'\b\w{3,}\b', question.lower()))
             for chunk in retrieved_chunks:
                 c_tokens = set(re.findall(r'\b\w{3,}\b', chunk["text"].lower()))
                 overlap = q_tokens.intersection(c_tokens)
-                # Boost similarity by 3.5% per keyword overlap, cap at 99.5
                 chunk["similarity"] = min(99.5, chunk["similarity"] + len(overlap) * 3.5)
             
-            # Sort retrieved chunks by boosted similarity descending
             retrieved_chunks.sort(key=lambda x: x["similarity"], reverse=True)
-            # Reorder Document objects in sync
             reordered_docs = []
             for chunk in retrieved_chunks:
                 for d in docs:
@@ -468,6 +491,11 @@ Question: "{question}"
                         reordered_docs.append(d)
                         break
             docs = reordered_docs
+
+        # --- Format Context with Prompt Injection Defense ---
+        if prompt_injection_defense and retrieved_chunks:
+            context = format_untrusted_context(retrieved_chunks)
+        else:
             context = format_docs(docs)
 
         # --- 4. Synthesis / Generation ---
@@ -482,7 +510,6 @@ Question: "{question}"
             prompt_messages.append((prompt_role, content))
         prompt_messages.append(("human", question))
 
-        # Format full prompt string for debugger
         formatted_prompt_str = f"SYSTEM PROMPT:\n{formatted_system}\n"
         for role, content in lc_history:
             formatted_prompt_str += f"\n{role.upper()}: {content}"
@@ -498,20 +525,25 @@ Question: "{question}"
 
         start_gen = time.time()
         try:
-            answer = chain.invoke({})
+            raw_answer = chain.invoke({})
+            # Post-synthesis output validation against exfiltration links and leaks
+            answer = validate_llm_output(raw_answer)
         except Exception as e:
             answer = f"Synthesis Error: {e}"
         generation_latency = time.time() - start_gen
 
-        # Calculate metrics and RAG Triad scores
+        # Extract and verify citations against cited passages
+        citations = build_and_verify_citations(answer, retrieved_chunks)
+        verified_count = sum(1 for c in citations if c.verified)
+
         sources = sorted({d.metadata.get("source", "unknown") for d in docs})
         metrics = calculate_rag_metrics(question, context, answer)
-        
         total_latency = time.time() - start_time
 
         return {
             "answer": answer,
             "sources": sources,
+            "citations": [c.model_dump() for c in citations],
             "diagnostics": {
                 "retrieval_latency_ms": int(retrieval_latency * 1000),
                 "generation_latency_ms": int(generation_latency * 1000),
@@ -523,12 +555,28 @@ Question: "{question}"
                 "routing_decision": routing_decision,
                 "expanded_queries": expanded_queries,
                 "hybrid_fusion_log": hybrid_fusion_log,
-                "rerank_applied": rerank_enabled
+                "rerank_applied": rerank_enabled,
+                "citation_verification": {
+                    "total_citations": len(citations),
+                    "verified_citations": verified_count,
+                    "verification_rate": round(verified_count / max(1, len(citations)), 2),
+                },
+                "prompt_injection_defense_active": prompt_injection_defense,
             }
         }
 
 
 _pipeline_instance: RAGPipeline = None
+
+
+def refresh_active_pipeline():
+    """Refreshes the cached vector store and BM25 index on the active pipeline, if instantiated."""
+    global _pipeline_instance
+    if _pipeline_instance is not None:
+        try:
+            _pipeline_instance.refresh_vectorstore()
+        except Exception:
+            pass
 
 
 def get_pipeline() -> RAGPipeline:

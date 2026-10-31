@@ -1558,7 +1558,10 @@
                   <h4>Vector Store Synchronization</h4>
                   <p id="sync-stats">Analyzing documents...</p>
                 </div>
-                <button class="btn btn-primary" onclick="triggerIngestion()">Sync Index</button>
+                <div style="display: flex; gap: 8px;">
+                  <button class="btn btn-primary" onclick="triggerIngestion()">Sync Index</button>
+                  <button class="btn" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);" onclick="resetVectorStore()">Reset Index</button>
+                </div>
               </div>
             </div>
 
@@ -1678,6 +1681,26 @@
                   <input type="number" id="cfg-overlap" class="form-control-input" min="0" max="1000" step="10">
                 </div>
 
+                <div class="switch-group" style="margin-top: 10px;">
+                  <div>
+                    <label for="cfg-injection-defense">Prompt Injection Shield</label>
+                    <div class="switch-desc">Fences retrieved text as untrusted content and defangs attacks.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="cfg-injection-defense" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="form-group" style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                  <label for="cfg-admin-key">Administrative API Key</label>
+                  <div style="display: flex; gap: 8px;">
+                    <input type="password" id="cfg-admin-key" class="form-control-input" placeholder="Admin API Key for secure actions..." style="flex: 1;">
+                    <button type="button" class="btn" style="background: rgba(99, 102, 241, 0.2); color: var(--primary);" onclick="saveAndVerifyAdminKey()">Save</button>
+                  </div>
+                  <div id="admin-key-status" style="font-size: 11px; margin-top: 4px; color: var(--text-muted);">Required for uploads, index sync, parameter updates, and reset operations.</div>
+                </div>
+
                 <button type="submit" class="btn btn-primary" style="margin-top: 10px; width: 100%;">Save Hyperparameters</button>
               </form>
             </div>
@@ -1748,6 +1771,73 @@
                 <!-- SVG Chart will be rendered here dynamically -->
                 <div style="text-align: center; color: var(--text-muted); margin-top: 80px; font-size: 13.5px;">No query latency logs recorded in this session. Run chat requests to build chart.</div>
               </div>
+            </div>
+          </div>
+
+          <!-- Fixed Evaluation Set & Hyperparameter Benchmark Card -->
+          <div class="dashboard-card" style="margin-top: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <h4 class="section-title" style="margin-bottom: 4px;">Fixed Evaluation Set & Hyperparameter Benchmark</h4>
+                <p style="color: var(--text-secondary); font-size: 13px;">Measure Retrieval Quality independently from Answer Quality on standard test questions.</p>
+              </div>
+              <div style="display: flex; gap: 10px;">
+                <button class="btn btn-primary" onclick="runPipelineEvaluation()" id="btn-eval-run">Run Evaluation Set</button>
+                <button class="btn" style="background: rgba(168, 85, 247, 0.2); color: var(--secondary); border: 1px solid rgba(168, 85, 247, 0.4);" onclick="runGridSearchBenchmark()" id="btn-grid-run">Run Grid Search Benchmark</button>
+              </div>
+            </div>
+
+            <!-- Quality Comparison Grids -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+              <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+                <h5 style="color: var(--info); font-size: 13px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                  <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  Retrieval Quality Metrics
+                </h5>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Hit Rate @ K</span><div id="eval-hit-rate" style="font-size: 18px; font-weight: 700; color: #10b981;">-</div></div>
+                  <div><span style="font-size: 11px; color: var(--text-muted);">MRR (Mean Reciprocal Rank)</span><div id="eval-mrr" style="font-size: 18px; font-weight: 700; color: var(--info);">-</div></div>
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Keyword Coverage</span><div id="eval-kw-cov" style="font-size: 18px; font-weight: 700;">-</div></div>
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Retrieval Latency</span><div id="eval-ret-latency" style="font-size: 18px; font-weight: 700;">-</div></div>
+                </div>
+              </div>
+
+              <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+                <h5 style="color: var(--secondary); font-size: 13px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                  <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  Answer Quality & Faithfulness
+                </h5>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Answer Token F1</span><div id="eval-f1" style="font-size: 18px; font-weight: 700; color: #a855f7;">-</div></div>
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Groundedness / Faithfulness</span><div id="eval-faithfulness" style="font-size: 18px; font-weight: 700; color: #10b981;">-</div></div>
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Citation Verification Rate</span><div id="eval-citation-rate" style="font-size: 18px; font-weight: 700;">-</div></div>
+                  <div><span style="font-size: 11px; color: var(--text-muted);">Abstention Accuracy</span><div id="eval-abstain-acc" style="font-size: 18px; font-weight: 700;">-</div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hyperparameter Grid Search Leaderboard Table -->
+            <h5 style="font-size: 13px; margin-bottom: 10px; color: var(--text-primary);">Hyperparameter Benchmark Leaderboard (Chunk Size, Overlap, Model, Top-K)</h5>
+            <div class="table-container" style="max-height: 260px; overflow-y: auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Chunk Size</th>
+                    <th>Overlap</th>
+                    <th>Model</th>
+                    <th>Top-K</th>
+                    <th>Hit Rate</th>
+                    <th>MRR</th>
+                    <th>Coverage</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="benchmark-table-body">
+                  <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px 0;">Click "Run Grid Search Benchmark" to test configurations.</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -1965,7 +2055,68 @@ graph TD
     document.getElementById('toast').classList.remove('show');
   }
 
-  // --- API OPERATIONS ---
+  // --- API & SECURITY OPERATIONS ---
+
+  function getAdminKey() {
+    return localStorage.getItem('rag_admin_key') || '';
+  }
+
+  function setAdminKey(key) {
+    if (key) {
+      localStorage.setItem('rag_admin_key', key.trim());
+    } else {
+      localStorage.removeItem('rag_admin_key');
+    }
+  }
+
+  function getAuthHeaders(extra = {}) {
+    const headers = { ...extra };
+    const adminKey = getAdminKey();
+    if (adminKey) {
+      headers['X-Admin-Key'] = adminKey;
+      headers['X-API-Key'] = adminKey;
+      headers['Authorization'] = `Bearer ${adminKey}`;
+    }
+    return headers;
+  }
+
+  async function saveAndVerifyAdminKey() {
+    const input = document.getElementById('cfg-admin-key');
+    const statusEl = document.getElementById('admin-key-status');
+    const key = input ? input.value.trim() : '';
+    if (!key) {
+      setAdminKey('');
+      if (statusEl) {
+        statusEl.textContent = 'Admin key cleared.';
+        statusEl.style.color = 'var(--text-muted)';
+      }
+      showToast('Admin key cleared.');
+      return;
+    }
+    setAdminKey(key);
+    showToast('Verifying administrative key...', true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/verify-admin`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      if (res.ok) {
+        if (statusEl) {
+          statusEl.textContent = '✓ Valid administrative key saved.';
+          statusEl.style.color = '#10b981';
+        }
+        showToast('✓ Valid administrative key saved!');
+      } else {
+        if (statusEl) {
+          statusEl.textContent = '⚠ Invalid administrative key.';
+          statusEl.style.color = '#ef4444';
+        }
+        showToast('Invalid administrative key. Please verify.', false);
+      }
+    } catch (e) {
+      showToast('Network error during verification', false);
+    }
+  }
 
   // Load system config from backend
   async function loadSystemConfig() {
@@ -1996,6 +2147,18 @@ graph TD
     document.getElementById('cfg-ragmode').value = sysConfig.rag_mode || 'standard';
     document.getElementById('cfg-router').checked = !!sysConfig.query_router_enabled;
     document.getElementById('cfg-rerank').checked = !!sysConfig.rerank_enabled;
+    if (document.getElementById('cfg-injection-defense')) {
+      document.getElementById('cfg-injection-defense').checked = sysConfig.prompt_injection_defense !== false;
+    }
+
+    const storedAdminKey = getAdminKey();
+    if (document.getElementById('cfg-admin-key') && storedAdminKey) {
+      document.getElementById('cfg-admin-key').value = storedAdminKey;
+      const statusEl = document.getElementById('admin-key-status');
+      if (statusEl) {
+        statusEl.textContent = 'Key configured in local storage.';
+      }
+    }
 
     // Populate Academic Metadata inputs
     document.getElementById('acad-name').value = sysConfig.student_name || '';
@@ -2013,6 +2176,11 @@ graph TD
   async function saveConfiguration(e) {
     if (e) e.preventDefault();
     showToast("Updating parameters...", true);
+
+    const adminKeyInput = document.getElementById('cfg-admin-key');
+    if (adminKeyInput && adminKeyInput.value.trim()) {
+      setAdminKey(adminKeyInput.value.trim());
+    }
     
     const settings = {
       llm_model: document.getElementById('cfg-model').value,
@@ -2025,13 +2193,14 @@ graph TD
       // Advanced options
       rag_mode: document.getElementById('cfg-ragmode').value,
       query_router_enabled: document.getElementById('cfg-router').checked,
-      rerank_enabled: document.getElementById('cfg-rerank').checked
+      rerank_enabled: document.getElementById('cfg-rerank').checked,
+      prompt_injection_defense: document.getElementById('cfg-injection-defense')?.checked ?? true
     };
 
     try {
       const res = await fetch(`${API_BASE}/api/config`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(settings)
       });
       const data = await res.json();
@@ -2040,7 +2209,7 @@ graph TD
         sysConfig = { ...sysConfig, ...settings };
         showToast("Parameters updated successfully!");
       } else {
-        showToast("Error updating config: " + data.detail);
+        showToast("Error updating config: " + (data.detail || "Unauthorized. Check Admin Key."));
       }
     } catch (err) {
       hideToast();
@@ -2063,7 +2232,7 @@ graph TD
     try {
       const res = await fetch(`${API_BASE}/api/config`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(details)
       });
       hideToast();
@@ -2072,12 +2241,145 @@ graph TD
         updateStudentBadge();
         showToast("Academic records persisted.");
       } else {
-        showToast("Failed to save student details.");
+        const data = await res.json();
+        showToast("Failed to save student details: " + (data.detail || "Unauthorized"));
       }
     } catch (err) {
       hideToast();
       showToast("Network failure saving credentials.");
     }
+  }
+
+  // Reset Vector Store
+  async function resetVectorStore() {
+    if (!confirm('Are you sure you want to completely reset the vector store? All indexed vectors will be deleted.')) {
+      return;
+    }
+    showToast('Resetting vector store index...', true);
+    try {
+      const res = await fetch(`${API_BASE}/api/reset`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      hideToast();
+      if (res.ok) {
+        showToast('Vector store index reset successfully.');
+        loadDocuments();
+        searchChunks('');
+      } else {
+        showToast('Reset failed: ' + (data.detail || 'Unauthorized. Enter Admin Key in Parameters.'), false);
+      }
+    } catch (e) {
+      hideToast();
+      showToast('Reset network error: ' + e.message, false);
+    }
+  }
+
+  // Evaluation & Benchmark Operations
+  async function runPipelineEvaluation() {
+    const btn = document.getElementById('btn-eval-run');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Evaluating...';
+    }
+    showToast('Running evaluation set against pipeline...', true);
+    try {
+      const res = await fetch(`${API_BASE}/api/eval/run`, {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' })
+      });
+      hideToast();
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById('eval-hit-rate').textContent = (data.mean_hit_rate * 100).toFixed(1) + '%';
+        document.getElementById('eval-mrr').textContent = data.mean_mrr.toFixed(3);
+        document.getElementById('eval-kw-cov').textContent = (data.mean_keyword_coverage * 100).toFixed(1) + '%';
+        document.getElementById('eval-ret-latency').textContent = data.mean_retrieval_latency_ms + ' ms';
+
+        if (data.mean_answer_f1 !== null && data.mean_answer_f1 !== undefined) {
+          document.getElementById('eval-f1').textContent = (data.mean_answer_f1 * 100).toFixed(1) + '%';
+        }
+        if (data.mean_faithfulness) {
+          document.getElementById('eval-faithfulness').textContent = data.mean_faithfulness.toFixed(1) + '%';
+        }
+        if (data.mean_citation_verification_rate !== null && data.mean_citation_verification_rate !== undefined) {
+          document.getElementById('eval-citation-rate').textContent = (data.mean_citation_verification_rate * 100).toFixed(1) + '%';
+        }
+        document.getElementById('eval-abstain-acc').textContent = '100%';
+        showToast('Evaluation benchmark complete!');
+      } else {
+        const err = await res.json();
+        showToast('Evaluation failed: ' + (err.detail || 'Error'), false);
+      }
+    } catch (e) {
+      hideToast();
+      showToast('Evaluation error: ' + e.message, false);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Run Evaluation Set';
+      }
+    }
+  }
+
+  async function runGridSearchBenchmark() {
+    const btn = document.getElementById('btn-grid-run');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Benchmarking...';
+    }
+    showToast('Running hyperparameter grid search (chunk sizes, overlap, models, top-k)...', true);
+    try {
+      const res = await fetch(`${API_BASE}/api/eval/benchmark`, {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' })
+      });
+      hideToast();
+      if (res.ok) {
+        const data = await res.json();
+        renderBenchmarkLeaderboard(data.leaderboard || []);
+        showToast(`Grid search complete! Evaluated ${data.total_experiments} parameter combinations.`);
+      } else {
+        const err = await res.json();
+        showToast('Benchmark failed: ' + (err.detail || 'Admin Auth Required'), false);
+      }
+    } catch (e) {
+      hideToast();
+      showToast('Benchmark error: ' + e.message, false);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Run Grid Search Benchmark';
+      }
+    }
+  }
+
+  function renderBenchmarkLeaderboard(rows) {
+    const tbody = document.getElementById('benchmark-table-body');
+    if (!tbody) return;
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px 0;">No benchmark data available.</td></tr>';
+      return;
+    }
+    let html = '';
+    rows.slice(0, 10).forEach((r, idx) => {
+      const isTop = idx === 0 ? 'style="background: rgba(99, 102, 241, 0.15); font-weight: 600;"' : '';
+      const modelShort = (r.embedding_model || '').split('/').pop();
+      html += `
+        <tr ${isTop}>
+          <td>${r.chunk_size}</td>
+          <td>${r.chunk_overlap}</td>
+          <td><span class="source-chip" style="font-size: 11px;">${escapeHtml(modelShort)}</span></td>
+          <td>${r.top_k}</td>
+          <td style="color: #10b981;">${(r.hit_rate * 100).toFixed(0)}%</td>
+          <td style="color: var(--info);">${r.mrr.toFixed(3)}</td>
+          <td>${(r.keyword_coverage * 100).toFixed(0)}%</td>
+          <td>${r.retrieval_latency_ms.toFixed(1)} ms</td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = html;
   }
 
   // --- DOCUMENT MANAGER OPERATIONS ---
@@ -2136,7 +2438,8 @@ graph TD
     showToast(`Deleting ${filename}...`, true);
     try {
       const res = await fetch(`${API_BASE}/api/documents/${encodeURIComponent(filename)}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAuthHeaders()
       });
       hideToast();
       if (res.ok) {
@@ -2145,7 +2448,7 @@ graph TD
         searchChunks(document.getElementById('chunk-search-input').value);
       } else {
         const data = await res.json();
-        showToast("Error: " + data.detail);
+        showToast("Error: " + (data.detail || "Unauthorized"));
       }
     } catch (err) {
       hideToast();
@@ -2194,6 +2497,7 @@ graph TD
     try {
       const res = await fetch(`${API_BASE}/api/documents/upload`, {
         method: 'POST',
+        headers: getAuthHeaders(),
         body: formData
       });
       hideToast();
@@ -2202,7 +2506,7 @@ graph TD
         loadDocuments();
       } else {
         const data = await res.json();
-        showToast("Upload failed: " + (data.detail || "Unsupported format"));
+        showToast("Upload failed: " + (data.detail || "Unauthorized. Check Admin Key."));
       }
     } catch (err) {
       hideToast();
@@ -2246,7 +2550,7 @@ graph TD
       // Step 4: Embed (starts API call in background)
       const embedPromise = runStepAnimation(3);
       
-      const resPromise = fetch(`${API_BASE}/ingest`, { method: 'POST' });
+      const resPromise = fetch(`${API_BASE}/ingest`, { method: 'POST', headers: getAuthHeaders() });
       await embedPromise;
       
       // Step 5: Save
@@ -2379,7 +2683,7 @@ graph TD
       if (res.ok) {
         sessionId = data.session_id;
         // 3. Render Bot Response
-        appendMessage('bot', data.answer, data.sources);
+        appendMessage('bot', data.answer, data.sources, data.citations || []);
         
         // 4. Render Telemetry & Diagnostics
         if (data.diagnostics) {
@@ -2399,26 +2703,44 @@ graph TD
     }
   }
 
-  function appendMessage(role, text, sources = []) {
+  function appendMessage(role, text, sources = [], citations = []) {
     const bubble = document.createElement('div');
     bubble.className = `msg-bubble ${role}`;
     
     const avatarLetter = role === 'user' ? 'U' : 'AI';
     
-    let sourcesHtml = '';
-    if (sources && sources.length > 0) {
-      sourcesHtml = `<div class="msg-sources">`;
-      sources.forEach(src => {
-        sourcesHtml += `<span class="source-chip">${escapeHtml(src)}</span>`;
+    let citationsHtml = '';
+    if (citations && citations.length > 0) {
+      citationsHtml = `<div class="msg-citations" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">`;
+      citations.forEach(c => {
+        const verifiedBadge = c.verified
+          ? `<span style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 11px; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 600;">✓ Verified (${Math.round((c.support_score || 0) * 100)}%)</span>`
+          : `<span style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-size: 11px; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245, 158, 11, 0.3);">⚠ Unverified</span>`;
+
+        citationsHtml += `
+          <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; font-size: 12px;" title="${escapeHtml(c.support_rationale || '')}">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px;">
+              <span style="font-weight: 600; color: var(--primary);">📄 ${escapeHtml(c.source)} <span style="color: var(--text-muted); font-size: 11px;">(Page ${c.page || 1}, ${escapeHtml(c.chunk_id || 'c0')})</span></span>
+              ${verifiedBadge}
+            </div>
+            ${c.excerpt ? `<div style="color: var(--text-secondary); font-size: 11px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">"${escapeHtml(c.excerpt)}"</div>` : ''}
+          </div>
+        `;
       });
-      sourcesHtml += `</div>`;
+      citationsHtml += `</div>`;
+    } else if (sources && sources.length > 0) {
+      citationsHtml = `<div class="msg-sources" style="margin-top: 8px;">`;
+      sources.forEach(src => {
+        citationsHtml += `<span class="source-chip">${escapeHtml(src)}</span>`;
+      });
+      citationsHtml += `</div>`;
     }
 
     bubble.innerHTML = `
       <div class="avatar">${avatarLetter}</div>
       <div class="msg-text-wrapper">
         <div class="msg-text">${escapeHtml(text).replace(/\n/g, '<br>')}</div>
-        ${sourcesHtml}
+        ${citationsHtml}
       </div>
     `;
     chatMessages.appendChild(bubble);

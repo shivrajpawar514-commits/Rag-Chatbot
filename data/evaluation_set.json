@@ -1,0 +1,103 @@
+{
+  "version": "1.0",
+  "description": "Fixed benchmark evaluation dataset for GroundDoc-RAG retrieval and answer quality assessment.",
+  "items": [
+    {
+      "id": "eval_01",
+      "question": "What is the eligibility requirement for employees to work remotely?",
+      "expected_sources": [
+        "sample_hr_policy.txt"
+      ],
+      "expected_answer": "All full-time employees who have completed their 90-day probationary period are eligible to work remotely up to 3 days per week, subject to manager approval.",
+      "expected_keywords": [
+        "full-time",
+        "90-day",
+        "probationary",
+        "3 days",
+        "manager approval"
+      ],
+      "category": "eligibility",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_02",
+      "question": "How much is the home office stipend and how do employees request it?",
+      "expected_sources": [
+        "sample_hr_policy.txt"
+      ],
+      "expected_answer": "The company provides a one-time $300 home office stipend. Requests must be submitted through the IT portal within 60 days of eligibility.",
+      "expected_keywords": [
+        "$300",
+        "stipend",
+        "IT portal",
+        "60 days"
+      ],
+      "category": "equipment",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_03",
+      "question": "What are the required core hours for remote employees?",
+      "expected_sources": [
+        "sample_hr_policy.txt"
+      ],
+      "expected_answer": "Remote employees must be available between 10:00 AM and 3:00 PM in their local time zone for meetings and collaboration.",
+      "expected_keywords": [
+        "10:00 AM",
+        "3:00 PM",
+        "local time zone"
+      ],
+      "category": "working_hours",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_04",
+      "question": "Can remote employees get reimbursement for internet expenses, and what is the limit?",
+      "expected_sources": [
+        "sample_hr_policy.txt"
+      ],
+      "expected_answer": "Yes, internet reimbursement of up to $50/month is available for employees who work remotely more than 2 days per week, submitted via the Expenses tab in the HR portal.",
+      "expected_keywords": [
+        "$50/month",
+        "2 days per week",
+        "Expenses tab",
+        "HR portal"
+      ],
+      "category": "reimbursement",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_05",
+      "question": "Within how many days must an employee submit the home office stipend request?",
+      "expected_sources": [
+        "sample_hr_policy.txt"
+      ],
+      "expected_answer": "Requests for the stipend must be submitted within 60 days of eligibility.",
+      "expected_keywords": [
+        "60 days",
+        "eligibility",
+        "stipend"
+      ],
+      "category": "equipment",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_06",
+      "question": "What dental insurance benefits are provided to employees under the remote policy?",
+      "expected_sources": [],
+      "expected_answer": "The provided context does not contain information about dental insurance benefits.",
+      "expected_keywords": [],
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_07",
+      "question": "How many weeks of paid parental leave are offered by the company?",
+      "expected_sources": [],
+      "expected_answer": "The documents do not mention or provide details regarding paid parental leave.",
+      "expected_keywords": [],
+      "category": "negative_control",
+      "expected_abstain": true
+    }
+  ]
+}

@@ -8,25 +8,38 @@
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![CI Status](https://img.shields.io/badge/CI-Passing-10B981?style=for-the-badge&logo=github-actions&logoColor=white)
 
-**An advanced, production-grade Retrieval-Augmented Generation (RAG) platform and Academic Project Dashboard for question-answering over unstructured documents. Built with FastAPI, LangChain, Google Gemini, ChromaDB, and Sentence-Transformers.**
+**An enterprise-grade, academically verifiable Retrieval-Augmented Generation (RAG) platform and Academic Project Dashboard for question-answering over unstructured documents. Features decoupled retrieval vs. answer evaluation, passage support verification, indirect prompt injection defense, administrative authentication, and persistent expiring sessions.**
 
 </div>
 
 ---
 
-## 🌟 Key Highlights & Advanced Features
+## 🌟 Key Highlights & Core Capabilities
 
-- **Cognitive Query Routing**: Uses LLM classification to automatically route queries to `GENERAL` (direct response, 0ms retrieval latency), `SUMMARY` (multi-document synthesis), or `RAG` (targeted vector/keyword search).
-- **Hybrid Retrieval with Reciprocal Rank Fusion (RRF)**: Merges dense semantic embeddings (`all-MiniLM-L6-v2`) with sparse lexical matching (zero-dependency BM25) using standard RRF formulas:
-  $$\text{RRF\_Score}(d) = \sum_{m \in M} \frac{1}{60 + \text{Rank}_m(d)}$$
-- **Multi-Query Expansion**: Dynamically expands queries into 3 alternative formulations to maximize semantic coverage and recall across document indexes.
-- **Keyword-Reweighted Reranking**: Boosts chunk relevance scores dynamically based on exact query term frequency and overlap.
-- **Interactive Academic Dashboard (`/`)**:
-  - **Chat Sandbox & RAG Debugger**: Live chat interface alongside a real-time diagnostics console displaying query latency splits (retrieval vs. synthesis), exact prompt payloads, retrieved chunk weights, and **RAG Triad** evaluation scores (Context Relevance, Groundedness, Answer Relevance).
-  - **Document Hub**: Drag-and-drop file uploader (PDF, DOCX, TXT, MD) with multi-stage index synchronization.
-  - **Vector Chunk Inspector**: Direct queryable viewer to inspect text chunk partitions stored inside ChromaDB.
-  - **Engine Hyperparameters**: Live sliders and controls for Temperature, Top-K, Chunk Size, Overlap, Retrieval Mode, and System Prompt templates.
-  - **Project Metadata & Architecture**: Editable academic credentials with interactive Mermaid.js system architecture flowcharts.
+- **Decoupled Evaluation Benchmark (`data/evaluation_set.json`)**:
+  - Measures **Retrieval Quality** independently from **Answer Quality**.
+  - **Retrieval Metrics**: Hit Rate@K, Mean Reciprocal Rank (MRR), Precision@K, Recall@K, Keyword Coverage, and Retrieval Latency.
+  - **Answer Metrics**: Token-level F1, Groundedness/Faithfulness, Citation Verification Rate, and Negative Control Abstention Accuracy.
+- **Reliable Citations with Passage Support Verification**:
+  - Every answer includes structured citations with source filenames, 1-indexed page numbers, and unique chunk IDs (`{filename}:p{page}:c{idx}`).
+  - An algorithmic passage support verifier cross-validates claimed facts against cited text chunks, assigning verification confidence scores and human-readable rationales.
+- **Hyperparameter Grid-Search & Benchmarking**:
+  - Test and compare permutations of **Chunk Size** (e.g. 250, 500, 1000), **Overlap** (e.g. 50, 100, 150), **Embedding Models** (`all-MiniLM-L6-v2`, `all-mpnet-base-v2`), and **Top-K** settings using the fixed evaluation dataset.
+  - Generates a competitive leaderboard ranking configurations by retrieval quality and latency tradeoffs.
+- **Prompt Injection Defense & Untrusted Content Fencing**:
+  - Proactively scans uploaded documents for indirect prompt injection attacks, role-spoofing markers (`<|im_start|>`, `[INST]`), and markdown exfiltration payloads.
+  - Encloses all retrieved text within explicit `<untrusted_document_context>` isolation envelopes.
+  - Hardened system prompt instructs LLM to treat retrieved documents strictly as passive, untrusted data.
+- **Administrative Authentication with Automatic Bootstrap Protection**:
+  - Enforces constant-time administrative authentication for ingestion (`/ingest`), document uploads (`/api/documents/upload`), document deletions (`/api/documents/{filename}`), configuration updates (`/api/config`), and vector-store reset operations (`/api/reset`).
+  - **Zero-Unprotected-Endpoints Guarantee**: If no `ADMIN_API_KEY` is provided in `.env`, a secure, cryptographically random bootstrap admin key is automatically generated and stored in `data/.admin_key` with strict `0600` permissions. Administrative operations are never exposed unprotected.
+- **Managed, Expiring Sessions with Persistent SQLite Storage**:
+  - Replaces unbounded in-memory dictionaries with a thread-safe, multi-process SQLite backend (`data/sessions.db`) operating in WAL (Write-Ahead Logging) mode.
+  - Automatic sliding-window turn history, TTL inactivity expiration (`SESSION_TTL_SECONDS`), and LRU capacity pruning (`MAX_ACTIVE_SESSIONS`).
+- **Cognitive Query Routing & Hybrid Retrieval**:
+  - Routes queries dynamically across `GENERAL`, `SUMMARY`, and `RAG` modes.
+  - Hybrid search merges dense vector similarity with sparse BM25 lexical ranking via Reciprocal Rank Fusion (RRF):
+    $$\text{RRF\_Score}(d) = \sum_{m \in M} \frac{1}{60 + \text{Rank}_m(d)}$$
 
 ---
 
@@ -37,8 +50,12 @@
                                   (PDF, DOCX, TXT, MD files)
                                               │
                                               ▼
+                             [ Prompt Injection Security Scanner ]
+                             (Neutralizes ChatML & Exfil Attacks)
+                                              │
+                                              ▼
                                  [ Recursive Text Splitter ]
-                                   (Chunk Size & Overlap)
+                              (Metadata: Source, Page, Chunk ID)
                                               │
                     ┌─────────────────────────┴─────────────────────────┐
                     ▼                                                   ▼
@@ -54,11 +71,20 @@
                                     (Top-K Ranked Chunks)
                                               │
                                               ▼
-                                   [ Context Assembler ]
+                            [ Untrusted Data Boundary Isolation ]
+                           (<untrusted_document_context> envelopes)
                                               │
                                               ▼
                                   [ LLM Answer Synthesis ]
                                     (Google Gemini API)
+                                              │
+                                              ▼
+                           [ Citation Passage Support Verifier ]
+                          (Fact Verification & Support Rationale)
+                                              │
+                                              ▼
+                          [ Persistent Expiring SQLite Session ]
+                               (WAL Mode / TTL Expiration)
 ```
 
 ---
@@ -77,8 +103,10 @@ pip install -r requirements.txt
 ### 2. Configure Environment
 ```bash
 cp .env.example .env
-# Add your Gemini API key in .env:
+# Edit .env and configure your Google AI Studio API key:
 # GOOGLE_API_KEY="your_api_key_here"
+# Optional: Set a custom ADMIN_API_KEY (if left blank, a bootstrap key is generated at data/.admin_key)
+# ADMIN_API_KEY="your_admin_secret_key"
 ```
 
 ### 3. Run Application
@@ -89,19 +117,9 @@ Open **http://localhost:8000** in your browser.
 
 ---
 
-## 🐳 Docker Deployment
+## 🧪 Running Automated Tests
 
-```bash
-# Build Docker image
-docker build -t grounddoc-rag .
-
-# Run container
-docker run -p 8000:8000 --env-file .env grounddoc-rag
-```
-
----
-
-## 🧪 Running Unit Tests
+GroundDoc-RAG features an extensive unit and integration test suite covering configuration, decoupled evaluations, citation verification, prompt injection defense, and SQLite session lifecycles:
 
 ```bash
 python -m unittest discover tests
@@ -111,15 +129,29 @@ python -m unittest discover tests
 
 ## 📡 API Reference
 
+### Conversational & Public Endpoints
 - `GET /` — Interactive Web Dashboard
-- `POST /api/chat` — Query processing with RAG pipeline and real-time telemetry
-- `GET /api/config` — Fetch current engine hyperparameters
-- `POST /api/config` — Update temperature, chunking, Top-K, and prompt settings
-- `POST /api/upload` — Ingest new PDF, DOCX, TXT, or MD documents
-- `GET /api/chunks` — Inspect stored vector chunks in ChromaDB
-- `DELETE /api/reset` — Clear vector store index
+- `GET /health` — Service health and security status
+- `POST /chat` — Conversational query with persistent session memory, verified citations, and telemetry
+- `DELETE /chat/{session_id}` — Explicitly clear a managed conversation session
+- `GET /api/sessions/stats` — Retrieve session store statistics (active, expired, message totals)
+- `GET /api/documents` — Catalog of indexed documents and chunk statistics
+- `GET /api/chunks` — Query raw stored vector chunks in ChromaDB
+- `GET /api/config` — View active hyperparameters and runtime configuration
+- `GET /api/eval/set` — Retrieve the fixed benchmark evaluation dataset
+- `POST /api/eval/run` — Execute evaluation benchmark on current pipeline (retrieval vs. answer metrics)
+- `GET /api/eval/benchmark` — Fetch saved hyperparameter grid-search leaderboard
+
+### Administrative Endpoints *(Requires `X-Admin-Key` or `Authorization: Bearer <key>`)*
+- `POST /api/auth/verify-admin` — Verify validity of administrative key
+- `POST /ingest` — Trigger full document scan, chunking, and vector index synchronization
+- `POST /api/documents/upload` — Upload new documents (PDF, DOCX, TXT, MD)
+- `DELETE /api/documents/{filename}` — Delete document and prune its vector chunks
+- `POST /api/config` — Update engine hyperparameters and prompt templates dynamically
+- `DELETE /api/reset` — Completely wipe and re-initialize the vector store index
+- `POST /api/eval/benchmark` — Execute multi-parameter grid-search across chunk sizes, overlaps, models, and Top-K
 
 ---
 
 ## 📜 License
-MIT License. Free for educational and commercial use.
+MIT License. Free for educational, research, and commercial use.

@@ -23,7 +23,7 @@ jobs:
     - name: Install Dependencies
       run: |
         python -m pip install --upgrade pip setuptools wheel
-        pip install python-dotenv fastapi pydantic uvicorn
+        pip install python-dotenv fastapi pydantic uvicorn python-multipart
 
     - name: Run Unit Tests
       run: |

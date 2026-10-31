@@ -10,7 +10,10 @@ __pycache__/
 .github/
 .vscode/
 data/vectorstore/
+data/sessions.db*
+data/.admin_key
 data/project_config.json
+data/benchmark_results.json
 .env
 *.log
 tests/
