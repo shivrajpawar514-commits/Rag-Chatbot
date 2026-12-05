@@ -1,0 +1,99 @@
+{
+  "evaluation_date": "2026-12-05T13:51:33.624818+00:00",
+  "corpus_dir": "/Users/shiv/.gemini/antigravity/scratch/Rag-Chatbot/data/eval_corpus",
+  "num_documents": 5,
+  "num_chunks": 11,
+  "chunk_size": 800,
+  "chunk_overlap": 100,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "top_k": 5,
+  "dataset_size": 60,
+  "results": [
+    {
+      "method": "dense_only",
+      "top_k": 5,
+      "queries_evaluated": 50,
+      "hit_rate": 1.0,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.424,
+      "mrr": 0.9767,
+      "keyword_coverage": 1.0,
+      "mean_latency_ms": 7.11,
+      "p50_latency_ms": 7.06,
+      "p95_latency_ms": 7.64,
+      "peak_memory_mb": 0.24
+    },
+    {
+      "method": "bm25_only",
+      "top_k": 5,
+      "queries_evaluated": 50,
+      "hit_rate": 1.0,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.384,
+      "mrr": 1.0,
+      "keyword_coverage": 1.0,
+      "mean_latency_ms": 0.07,
+      "p50_latency_ms": 0.07,
+      "p95_latency_ms": 0.12,
+      "peak_memory_mb": 0.12
+    },
+    {
+      "method": "hybrid_rrf",
+      "top_k": 5,
+      "queries_evaluated": 50,
+      "hit_rate": 1.0,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.408,
+      "mrr": 1.0,
+      "keyword_coverage": 1.0,
+      "mean_latency_ms": 7.65,
+      "p50_latency_ms": 7.63,
+      "p95_latency_ms": 7.98,
+      "peak_memory_mb": 0.26
+    },
+    {
+      "method": "hybrid_plus_reranker",
+      "top_k": 5,
+      "queries_evaluated": 50,
+      "hit_rate": 1.0,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.408,
+      "mrr": 1.0,
+      "keyword_coverage": 1.0,
+      "mean_latency_ms": 7.92,
+      "p50_latency_ms": 7.93,
+      "p95_latency_ms": 8.12,
+      "peak_memory_mb": 0.27
+    }
+  ],
+  "bm25_scaling": [
+    {
+      "corpus_chunks": 100,
+      "index_build_ms": 1.26,
+      "p50_query_ms": 0.13,
+      "p95_query_ms": 0.17,
+      "peak_memory_mb": 0.04
+    },
+    {
+      "corpus_chunks": 1000,
+      "index_build_ms": 19.46,
+      "p50_query_ms": 1.16,
+      "p95_query_ms": 1.54,
+      "peak_memory_mb": 1.11
+    },
+    {
+      "corpus_chunks": 5000,
+      "index_build_ms": 95.92,
+      "p50_query_ms": 5.97,
+      "p95_query_ms": 7.77,
+      "peak_memory_mb": 5.48
+    },
+    {
+      "corpus_chunks": 10000,
+      "index_build_ms": 196.86,
+      "p50_query_ms": 12.26,
+      "p95_query_ms": 15.73,
+      "peak_memory_mb": 10.96
+    }
+  ]
+}

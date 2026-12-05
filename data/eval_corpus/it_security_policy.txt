@@ -1,0 +1,16 @@
+Information Security & Acceptable Use Policy (Version 3.2)
+
+1. Authentication and Passwords
+All corporate accounts must use hardware-backed or authenticator-app Multi-Factor Authentication (MFA). SMS-based MFA is prohibited for administrative and cloud console access. Passwords must be at least 14 characters long, stored in the approved password manager, and rotated immediately upon suspected compromise.
+
+2. Device Encryption and Screen Lock
+Every company laptop and mobile device must enable full-disk encryption (FileVault on macOS, BitLocker on Windows). Automatic screen lock must engage after no more than 5 minutes of inactivity.
+
+3. Network Access and VPN
+Internal staging dashboards, vector databases, and admin portals are accessible only over the corporate WireGuard VPN. Split-tunneling is disabled for production cluster access.
+
+4. Security Incident Reporting
+Suspected phishing emails, lost devices, or unauthorized data exposures must be reported to security@company.example or the #sec-incidents channel within 1 hour of discovery. Critical severity incidents trigger a mandatory 15-minute triage call.
+
+5. API Keys and Secrets Handling
+API keys, database credentials, and TLS private keys must never be committed to Git repositories or pasted into unapproved third-party chat tools. Production secrets are injected strictly via environment variables or the secrets vault and rotated every 90 days.

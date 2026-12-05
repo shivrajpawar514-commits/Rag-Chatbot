@@ -1,0 +1,16 @@
+Engineering Onboarding & Production Operations Guide
+
+1. Local Development and Pull Requests
+New engineers must complete workstation setup, enable pre-commit hooks, and pass the local unit test suite before opening their first pull request. Every PR to main requires at least 2 peer approvals and green CI checks (ruff lint, mypy type check, and pytest).
+
+2. Deployment Windows and Rollbacks
+Production deployments occur Monday through Thursday between 9:00 AM and 4:00 PM UTC. Friday deployments are frozen except for P0 hotfixes approved by the on-call lead. Every release must include an automated rollback script and health-check verification on /health.
+
+3. On-Call Rotation and SLAs
+Engineers join the primary on-call rotation after 60 days on the team. On-call shifts run weekly starting Tuesdays at 10:00 AM UTC. P0 outages require acknowledgment within 10 minutes and mitigation within 60 minutes; P1 incidents require acknowledgment within 30 minutes.
+
+4. Postmortems and Blameless Culture
+Any P0 or P1 customer-facing incident requires a blameless postmortem document published within 48 hours of resolution, listing root cause, detection gaps, and tracked remediation owners.
+
+5. Observability and Data Retention
+Application logs must include a request correlation ID and omit raw PII, API keys, and uploaded document payloads. Metrics are retained for 90 days in the monitoring dashboard.

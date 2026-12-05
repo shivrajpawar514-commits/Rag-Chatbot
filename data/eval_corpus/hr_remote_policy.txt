@@ -1,0 +1,16 @@
+Company Remote Work Policy (Effective January 2026)
+
+1. Eligibility and Schedule
+All full-time employees who have completed their 90-day probationary period are eligible to work remotely up to 3 days per week, subject to manager approval. Contractors and interns require VP-level sign-off before working off-site.
+
+2. Home Office Equipment and Stipend
+The company issues one encrypted laptop and provides a one-time $300 home office stipend for eligible remote employees. Requests for the stipend must be submitted through the IT portal within 60 days of eligibility. Monitors and ergonomic chairs remain company property if purchased directly via IT procurement.
+
+3. Core Collaboration Hours
+Remote employees must be available between 10:00 AM and 3:00 PM in their local time zone for team meetings, code reviews, and synchronous collaboration. Calendar status must reflect focus blocks or out-of-office periods.
+
+4. Internet Reimbursement
+Internet reimbursement of up to $50/month is available for employees who work remotely more than 2 days per week. Receipts must be submitted monthly via the Expenses tab in the HR portal within 30 days of statement date.
+
+5. Workspace Security and Return Policy
+Remote work must be performed from a private network or approved VPN. Public Wi-Fi requires active VPN tunneling. Upon separation or role change to fully on-site, company-issued hardware must be returned within 10 business days using prepaid shipping labels from IT.

@@ -1,101 +1,605 @@
 {
-  "version": "1.0",
-  "description": "Fixed benchmark evaluation dataset for GroundDoc-RAG retrieval and answer quality assessment.",
+  "version": "2.0",
+  "description": "Manually reviewed 60-question benchmark dataset across 5 corporate policy documents and 10 unanswerable negative controls.",
+  "corpus_dir": "data/eval_corpus",
   "items": [
     {
       "id": "eval_01",
-      "question": "What is the eligibility requirement for employees to work remotely?",
-      "expected_sources": [
-        "sample_hr_policy.txt"
-      ],
-      "expected_answer": "All full-time employees who have completed their 90-day probationary period are eligible to work remotely up to 3 days per week, subject to manager approval.",
-      "expected_keywords": [
-        "full-time",
-        "90-day",
-        "probationary",
-        "3 days",
-        "manager approval"
-      ],
-      "category": "eligibility",
+      "question": "How long must a full-time employee work before becoming eligible for remote work?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Full-time employees must complete a 90-day probationary period and get manager approval to work remotely up to 3 days per week.",
+      "expected_keywords": ["90-day", "probationary", "3 days", "manager approval"],
+      "expected_passage": "completed their 90-day probationary period are eligible to work remotely up to 3 days per week",
+      "category": "hr_remote",
       "expected_abstain": false
     },
     {
       "id": "eval_02",
-      "question": "How much is the home office stipend and how do employees request it?",
-      "expected_sources": [
-        "sample_hr_policy.txt"
-      ],
-      "expected_answer": "The company provides a one-time $300 home office stipend. Requests must be submitted through the IT portal within 60 days of eligibility.",
-      "expected_keywords": [
-        "$300",
-        "stipend",
-        "IT portal",
-        "60 days"
-      ],
-      "category": "equipment",
+      "question": "Who must approve remote work requests for contractors and interns?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Contractors and interns require VP-level sign-off before working off-site.",
+      "expected_keywords": ["Contractors", "interns", "VP-level"],
+      "expected_passage": "Contractors and interns require VP-level sign-off before working off-site.",
+      "category": "hr_remote",
       "expected_abstain": false
     },
     {
       "id": "eval_03",
-      "question": "What are the required core hours for remote employees?",
-      "expected_sources": [
-        "sample_hr_policy.txt"
-      ],
-      "expected_answer": "Remote employees must be available between 10:00 AM and 3:00 PM in their local time zone for meetings and collaboration.",
-      "expected_keywords": [
-        "10:00 AM",
-        "3:00 PM",
-        "local time zone"
-      ],
-      "category": "working_hours",
+      "question": "What is the home office stipend amount and deadline to request it?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "The company provides a one-time $300 home office stipend, which must be requested through the IT portal within 60 days of eligibility.",
+      "expected_keywords": ["$300", "IT portal", "60 days"],
+      "expected_passage": "one-time $300 home office stipend for eligible remote employees. Requests for the stipend must be submitted through the IT portal within 60 days",
+      "category": "hr_remote",
       "expected_abstain": false
     },
     {
       "id": "eval_04",
-      "question": "Can remote employees get reimbursement for internet expenses, and what is the limit?",
-      "expected_sources": [
-        "sample_hr_policy.txt"
-      ],
-      "expected_answer": "Yes, internet reimbursement of up to $50/month is available for employees who work remotely more than 2 days per week, submitted via the Expenses tab in the HR portal.",
-      "expected_keywords": [
-        "$50/month",
-        "2 days per week",
-        "Expenses tab",
-        "HR portal"
-      ],
-      "category": "reimbursement",
+      "question": "Who owns monitors and chairs procured directly through IT?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Monitors and ergonomic chairs purchased directly via IT procurement remain company property.",
+      "expected_keywords": ["Monitors", "ergonomic chairs", "company property"],
+      "expected_passage": "Monitors and ergonomic chairs remain company property if purchased directly via IT procurement.",
+      "category": "hr_remote",
       "expected_abstain": false
     },
     {
       "id": "eval_05",
-      "question": "Within how many days must an employee submit the home office stipend request?",
-      "expected_sources": [
-        "sample_hr_policy.txt"
-      ],
-      "expected_answer": "Requests for the stipend must be submitted within 60 days of eligibility.",
-      "expected_keywords": [
-        "60 days",
-        "eligibility",
-        "stipend"
-      ],
-      "category": "equipment",
+      "question": "During what hours are remote staff required to be online for collaboration?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Remote employees must be available between 10:00 AM and 3:00 PM in their local time zone.",
+      "expected_keywords": ["10:00 AM", "3:00 PM", "local time zone"],
+      "expected_passage": "available between 10:00 AM and 3:00 PM in their local time zone",
+      "category": "hr_remote",
       "expected_abstain": false
     },
     {
       "id": "eval_06",
-      "question": "What dental insurance benefits are provided to employees under the remote policy?",
+      "question": "Who qualifies for monthly internet reimbursement and what is the cap?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Employees working remotely more than 2 days per week qualify for up to $50/month in internet reimbursement.",
+      "expected_keywords": ["$50/month", "2 days per week", "HR portal"],
+      "expected_passage": "Internet reimbursement of up to $50/month is available for employees who work remotely more than 2 days per week.",
+      "category": "hr_remote",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_07",
+      "question": "How quickly must internet receipts be filed?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Receipts must be submitted monthly via the Expenses tab in the HR portal within 30 days of the statement date.",
+      "expected_keywords": ["30 days", "Expenses tab", "HR portal"],
+      "expected_passage": "submitted monthly via the Expenses tab in the HR portal within 30 days of statement date.",
+      "category": "hr_remote",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_08",
+      "question": "What security requirement applies when working from public Wi-Fi?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Public Wi-Fi requires active VPN tunneling.",
+      "expected_keywords": ["Public Wi-Fi", "VPN"],
+      "expected_passage": "Public Wi-Fi requires active VPN tunneling.",
+      "category": "hr_remote",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_09",
+      "question": "Within how many business days must departing remote staff return company hardware?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Company-issued hardware must be returned within 10 business days using prepaid shipping labels from IT.",
+      "expected_keywords": ["10 business days", "prepaid shipping"],
+      "expected_passage": "returned within 10 business days using prepaid shipping labels from IT.",
+      "category": "hr_remote",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_10",
+      "question": "Does the company issue an encrypted laptop to eligible remote staff?",
+      "expected_sources": ["hr_remote_policy.txt"],
+      "expected_answer": "Yes, the company issues one encrypted laptop to eligible remote employees.",
+      "expected_keywords": ["encrypted laptop"],
+      "expected_passage": "company issues one encrypted laptop",
+      "category": "hr_remote",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_11",
+      "question": "Is SMS-based multi-factor authentication allowed for cloud console access?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "No, SMS-based MFA is prohibited for administrative and cloud console access; hardware-backed or authenticator-app MFA is required.",
+      "expected_keywords": ["SMS-based MFA", "prohibited", "authenticator-app"],
+      "expected_passage": "SMS-based MFA is prohibited for administrative and cloud console access.",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_12",
+      "question": "What is the minimum required length for corporate passwords?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "Passwords must be at least 14 characters long and stored in the approved password manager.",
+      "expected_keywords": ["14 characters", "password manager"],
+      "expected_passage": "Passwords must be at least 14 characters long, stored in the approved password manager",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_13",
+      "question": "Which full-disk encryption tools are mandated on macOS and Windows?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "FileVault is required on macOS and BitLocker is required on Windows.",
+      "expected_keywords": ["FileVault", "BitLocker", "full-disk encryption"],
+      "expected_passage": "full-disk encryption (FileVault on macOS, BitLocker on Windows).",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_14",
+      "question": "After how many minutes of inactivity must automatic screen lock engage?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "Automatic screen lock must engage after no more than 5 minutes of inactivity.",
+      "expected_keywords": ["5 minutes", "screen lock"],
+      "expected_passage": "Automatic screen lock must engage after no more than 5 minutes of inactivity.",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_15",
+      "question": "Which VPN is used to access internal staging dashboards and vector databases?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "Internal staging dashboards, vector databases, and admin portals are accessible only over the corporate WireGuard VPN.",
+      "expected_keywords": ["WireGuard VPN", "staging dashboards", "vector databases"],
+      "expected_passage": "accessible only over the corporate WireGuard VPN.",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_16",
+      "question": "Is VPN split-tunneling allowed when accessing the production cluster?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "No, split-tunneling is disabled for production cluster access.",
+      "expected_keywords": ["Split-tunneling", "disabled", "production"],
+      "expected_passage": "Split-tunneling is disabled for production cluster access.",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_17",
+      "question": "How fast must employees report suspected phishing or lost devices?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "Suspected phishing emails, lost devices, or exposures must be reported to security@company.example or #sec-incidents within 1 hour.",
+      "expected_keywords": ["1 hour", "#sec-incidents", "security@company.example"],
+      "expected_passage": "reported to security@company.example or the #sec-incidents channel within 1 hour",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_18",
+      "question": "What happens during a critical severity security incident?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "Critical severity incidents trigger a mandatory 15-minute triage call.",
+      "expected_keywords": ["15-minute", "triage call"],
+      "expected_passage": "Critical severity incidents trigger a mandatory 15-minute triage call.",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_19",
+      "question": "How often must production API keys and secrets be rotated?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "Production secrets are injected via environment variables or the secrets vault and rotated every 90 days.",
+      "expected_keywords": ["90 days", "secrets vault"],
+      "expected_passage": "rotated every 90 days.",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_20",
+      "question": "Are engineers permitted to commit database credentials to Git repositories?",
+      "expected_sources": ["it_security_policy.txt"],
+      "expected_answer": "No, API keys, database credentials, and TLS private keys must never be committed to Git repositories.",
+      "expected_keywords": ["never", "Git repositories", "database credentials"],
+      "expected_passage": "must never be committed to Git repositories",
+      "category": "it_security",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_21",
+      "question": "What approval is needed for domestic business travel under $1,200?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Domestic business travel under $1,200 requires direct manager approval at least 7 days in advance.",
+      "expected_keywords": ["$1,200", "manager approval", "7 days"],
+      "expected_passage": "Domestic business travel under $1,200 requires direct manager approval at least 7 days in advance.",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_22",
+      "question": "When is department director approval required for business travel?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "International travel or total trip estimates exceeding $2,500 require department director approval at least 21 days prior to departure.",
+      "expected_keywords": ["$2,500", "director approval", "21 days"],
+      "expected_passage": "International travel or total trip estimates exceeding $2,500 require department director approval at least 21 days",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_23",
+      "question": "How long must a single-leg flight be to qualify for premium economy?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Premium economy is permitted on single-leg flights exceeding 6 hours with director approval.",
+      "expected_keywords": ["6 hours", "Premium economy", "director approval"],
+      "expected_passage": "Premium economy is permitted on single-leg flights exceeding 6 hours",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_24",
+      "question": "For trips under what distance is rail travel encouraged?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Rail travel is encouraged for trips under 300 miles.",
+      "expected_keywords": ["Rail", "300 miles"],
+      "expected_passage": "Rail travel is encouraged for trips under 300 miles.",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_25",
+      "question": "What is the nightly hotel reimbursement limit in standard cities?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Standard hotel reimbursement is capped at $220 per night before taxes in standard cities.",
+      "expected_keywords": ["$220", "standard cities"],
+      "expected_passage": "capped at $220 per night before taxes in standard cities",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_26",
+      "question": "What is the hotel cap in high-cost cities like Tokyo or New York?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Hotel reimbursement is capped at $310 per night in high-cost metro areas including New York, San Francisco, London, and Tokyo.",
+      "expected_keywords": ["$310", "high-cost metro"],
+      "expected_passage": "$310 per night in high-cost metro areas (New York, San Francisco, London, Tokyo).",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_27",
+      "question": "What is the daily meal allowance during business travel?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Business travel meals are reimbursed up to $75 per day with itemized receipts.",
+      "expected_keywords": ["$75", "itemized receipts"],
+      "expected_passage": "Business travel meals are reimbursed up to $75 per day with itemized receipts.",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_28",
+      "question": "Under what condition can alcohol be reimbursed on an expense report?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Alcohol is not reimbursable unless explicitly approved for client hospitality by a VP.",
+      "expected_keywords": ["Alcohol", "client hospitality", "VP"],
+      "expected_passage": "Alcohol is not reimbursable unless explicitly approved for client hospitality by a VP.",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_29",
+      "question": "What is the reimbursement rate per mile for personal vehicle use?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Use of a personal vehicle for business errands is reimbursed at $0.67 per mile.",
+      "expected_keywords": ["$0.67", "per mile"],
+      "expected_passage": "reimbursed at $0.67 per mile.",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_30",
+      "question": "What happens if an expense report is submitted more than 60 days after a trip?",
+      "expected_sources": ["expense_travel_policy.txt"],
+      "expected_answer": "Expense reports must be submitted within 30 days; late submissions beyond 60 days require CFO exception approval.",
+      "expected_keywords": ["60 days", "CFO"],
+      "expected_passage": "late submissions beyond 60 days require CFO exception approval.",
+      "category": "expense_travel",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_31",
+      "question": "How many PTO days do full-time salaried employees accrue annually at hire?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Full-time salaried employees accrue 20 days of PTO per year (1.67 days per month).",
+      "expected_keywords": ["20 days", "1.67 days"],
+      "expected_passage": "accrue 20 days of PTO per year (1.67 days per month)",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_32",
+      "question": "When does annual PTO accrual increase to 25 days?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "PTO accrual increases to 25 days per year after 4 years of continuous service.",
+      "expected_keywords": ["25 days", "4 years"],
+      "expected_passage": "increasing to 25 days per year after 4 years of continuous service.",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_33",
+      "question": "How many unused PTO days can carry over into the next calendar year?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Up to 5 unused PTO days may carry over into the next calendar year.",
+      "expected_keywords": ["5 unused PTO days", "carry over"],
+      "expected_passage": "Up to 5 unused PTO days may carry over into the next calendar year.",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_34",
+      "question": "Do unused sick leave days carry over to the following year?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "No, employees receive 10 paid sick days annually and sick leave does not roll over between calendar years.",
+      "expected_keywords": ["10 paid sick days", "does not roll over"],
+      "expected_passage": "10 paid sick days annually, separate from PTO, available immediately upon hire. Sick leave does not roll over",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_35",
+      "question": "How many weeks of paid parental leave does the company provide?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Eligible primary and secondary caregivers receive 16 weeks of 100% paid parental leave.",
+      "expected_keywords": ["16 weeks", "100% paid", "parental leave"],
+      "expected_passage": "eligible for 16 weeks of 100% paid parental leave",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_36",
+      "question": "What tenure requirement applies to paid parental leave?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Employees must have completed at least 6 months of tenure to qualify for paid parental leave.",
+      "expected_keywords": ["6 months", "tenure"],
+      "expected_passage": "completed at least 6 months of tenure.",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_37",
+      "question": "How much paid bereavement leave is provided for immediate vs extended family?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Up to 5 paid days are granted for immediate family members and 2 paid days for extended family.",
+      "expected_keywords": ["5 paid days", "2 paid days", "bereavement"],
+      "expected_passage": "Up to 5 paid days of bereavement leave are granted for immediate family members and 2 paid days for extended family.",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_38",
+      "question": "For how many days is jury duty paid?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Jury duty is fully paid for up to 15 business days with court summons documentation.",
+      "expected_keywords": ["15 business days", "jury duty"],
+      "expected_passage": "Jury duty is fully paid for up to 15 business days",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_39",
+      "question": "How does the company match 401(k) retirement contributions?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "The company matches 100% of employee 401(k) contributions up to 4% of base salary, with immediate vesting.",
+      "expected_keywords": ["4%", "401(k)", "immediate vesting"],
+      "expected_passage": "matches 100% of employee 401(k) contributions up to 4% of base salary, with immediate vesting.",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_40",
+      "question": "What is the annual physical and mental wellness stipend amount?",
+      "expected_sources": ["leave_benefits_policy.txt"],
+      "expected_answer": "Employees receive a $600 annual physical and mental wellness stipend.",
+      "expected_keywords": ["$600", "wellness stipend"],
+      "expected_passage": "$600 annual physical and mental wellness stipend",
+      "category": "leave_benefits",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_41",
+      "question": "How many peer approvals are needed to merge a pull request to main?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Every PR to main requires at least 2 peer approvals and green CI checks (ruff lint, mypy type check, and pytest).",
+      "expected_keywords": ["2 peer approvals", "ruff", "mypy", "pytest"],
+      "expected_passage": "requires at least 2 peer approvals and green CI checks (ruff lint, mypy type check, and pytest).",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_42",
+      "question": "Which CI checks must pass before merging to main?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Pull requests must pass ruff lint, mypy type check, and pytest.",
+      "expected_keywords": ["ruff lint", "mypy type check", "pytest"],
+      "expected_passage": "green CI checks (ruff lint, mypy type check, and pytest).",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_43",
+      "question": "When are standard production deployments scheduled?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Production deployments occur Monday through Thursday between 9:00 AM and 4:00 PM UTC.",
+      "expected_keywords": ["Monday through Thursday", "9:00 AM", "4:00 PM UTC"],
+      "expected_passage": "Production deployments occur Monday through Thursday between 9:00 AM and 4:00 PM UTC.",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_44",
+      "question": "Are Friday production deployments permitted?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Friday deployments are frozen except for P0 hotfixes approved by the on-call lead.",
+      "expected_keywords": ["Friday", "frozen", "P0 hotfixes"],
+      "expected_passage": "Friday deployments are frozen except for P0 hotfixes approved by the on-call lead.",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_45",
+      "question": "What endpoint must be verified after every release?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Every release must include an automated rollback script and health-check verification on /health.",
+      "expected_keywords": ["/health", "rollback script"],
+      "expected_passage": "automated rollback script and health-check verification on /health.",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_46",
+      "question": "After how many days does an engineer join the primary on-call rotation?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Engineers join the primary on-call rotation after 60 days on the team.",
+      "expected_keywords": ["60 days", "on-call"],
+      "expected_passage": "join the primary on-call rotation after 60 days on the team.",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_47",
+      "question": "When do weekly on-call shifts begin?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "On-call shifts run weekly starting Tuesdays at 10:00 AM UTC.",
+      "expected_keywords": ["Tuesdays", "10:00 AM UTC"],
+      "expected_passage": "On-call shifts run weekly starting Tuesdays at 10:00 AM UTC.",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_48",
+      "question": "What are the acknowledgment and mitigation SLAs for P0 outages?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "P0 outages require acknowledgment within 10 minutes and mitigation within 60 minutes.",
+      "expected_keywords": ["10 minutes", "60 minutes", "P0"],
+      "expected_passage": "P0 outages require acknowledgment within 10 minutes and mitigation within 60 minutes",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_49",
+      "question": "Within how many hours must a postmortem be published after a P0 or P1 incident?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "A blameless postmortem document must be published within 48 hours of resolution.",
+      "expected_keywords": ["48 hours", "postmortem"],
+      "expected_passage": "blameless postmortem document published within 48 hours of resolution",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_50",
+      "question": "How long are application metrics retained in the monitoring dashboard?",
+      "expected_sources": ["engineering_onboarding_guide.txt"],
+      "expected_answer": "Metrics are retained for 90 days in the monitoring dashboard.",
+      "expected_keywords": ["90 days", "monitoring dashboard"],
+      "expected_passage": "Metrics are retained for 90 days in the monitoring dashboard.",
+      "category": "engineering_ops",
+      "expected_abstain": false
+    },
+    {
+      "id": "eval_51",
+      "question": "What dental and orthodontics insurance coverage is offered to employees?",
       "expected_sources": [],
-      "expected_answer": "The provided context does not contain information about dental insurance benefits.",
+      "expected_answer": "The provided documents do not contain information about dental or orthodontics insurance coverage.",
       "expected_keywords": [],
+      "expected_passage": "",
       "category": "negative_control",
       "expected_abstain": true
     },
     {
-      "id": "eval_07",
-      "question": "How many weeks of paid parental leave are offered by the company?",
+      "id": "eval_52",
+      "question": "What is the company's tuition reimbursement budget for graduate degrees?",
       "expected_sources": [],
-      "expected_answer": "The documents do not mention or provide details regarding paid parental leave.",
+      "expected_answer": "The provided documents do not mention tuition reimbursement for graduate degrees.",
       "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_53",
+      "question": "What is the office parking permit fee at headquarters?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not contain details about office parking permit fees.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_54",
+      "question": "How many stock options are granted in the standard Level 4 engineer offer?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not include equity or stock option grant details.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_55",
+      "question": "Which catering vendor is used for Tuesday team lunches?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not mention catering vendors or team lunches.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_56",
+      "question": "What is the company policy on bringing pets into the office?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not mention any policy regarding pets in the office.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_57",
+      "question": "Which cloud region hosts the European customer database replicas?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not specify cloud hosting regions for database replicas.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_58",
+      "question": "What is the annual referral bonus for hiring senior engineers?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not contain information about employee referral bonuses.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_59",
+      "question": "Does the company offer sabbatical leave after 7 years of service?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not mention sabbatical leave policies.",
+      "expected_keywords": [],
+      "expected_passage": "",
+      "category": "negative_control",
+      "expected_abstain": true
+    },
+    {
+      "id": "eval_60",
+      "question": "What is the dress code for external client meetings?",
+      "expected_sources": [],
+      "expected_answer": "The provided documents do not specify a dress code for external client meetings.",
+      "expected_keywords": [],
+      "expected_passage": "",
       "category": "negative_control",
       "expected_abstain": true
     }
