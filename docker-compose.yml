@@ -1,0 +1,17 @@
+services:
+  rag-chatbot:
+    build: .
+    container_name: grounddoc-rag
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:8000}
+    volumes:
+      - ./data/documents:/app/data/documents
+      - ./data/vectorstore:/app/data/vectorstore
+      - ./data/sessions.db:/app/data/sessions.db
+      - ./data/documents.db:/app/data/documents.db
+    restart: unless-stopped
