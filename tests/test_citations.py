@@ -14,6 +14,8 @@ from app.citations import (
     verify_passage_support,
     build_and_verify_citations,
     extract_factual_tokens,
+    find_ungrounded_inline_citations,
+    validate_citation_provenance,
 )
 
 
@@ -80,6 +82,47 @@ class TestCitations(unittest.TestCase):
         self.assertEqual(citations[0].page, 1)
         self.assertEqual(citations[0].chunk_id, "sample_hr_policy.txt:p1:c0")
 
+    def test_citation_provenance_validation_and_hallucination_detection(self):
+        """Citations must reference existing document_ids, matching chunks, valid pages, and retrieved context."""
+        retrieved = [
+            {
+                "source": "policy.txt",
+                "document_id": "doc_001",
+                "page": 2,
+                "chunk_id": "doc_001:p2:c0",
+                "text": "Remote employees receive a $300 stipend.",
+                "similarity": 92.0,
+            }
+        ]
+        ok, _ = validate_citation_provenance(
+            {"source": "policy.txt", "document_id": "doc_001", "page": 2, "chunk_id": "doc_001:p2:c0"},
+            retrieved_chunks=retrieved,
+            known_document_ids={"doc_001"},
+        )
+        self.assertTrue(ok)
+
+        bad_doc, _ = validate_citation_provenance(
+            {"source": "policy.txt", "document_id": "doc_missing", "page": 2, "chunk_id": "doc_001:p2:c0"},
+            retrieved_chunks=retrieved,
+            known_document_ids={"doc_001"},
+        )
+        self.assertFalse(bad_doc)
+
+        bad_page, _ = validate_citation_provenance(
+            {"source": "policy.txt", "document_id": "doc_001", "page": 0, "chunk_id": "doc_001:p2:c0"},
+            retrieved_chunks=retrieved,
+            known_document_ids={"doc_001"},
+        )
+        self.assertFalse(bad_page)
+
+        ungrounded = find_ungrounded_inline_citations(
+            "Confirmed [source: fabricated_doc.pdf, page: 9].",
+            retrieved_chunks=retrieved,
+        )
+        self.assertEqual(len(ungrounded), 1)
+        self.assertIn("fabricated_doc.pdf", ungrounded[0])
+
 
 if __name__ == "__main__":
     unittest.main()
+

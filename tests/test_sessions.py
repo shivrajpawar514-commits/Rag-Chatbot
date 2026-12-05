@@ -86,6 +86,19 @@ class TestSessionManager(unittest.TestCase):
         stats = self.manager.get_stats()
         self.assertLessEqual(stats["total_stored_sessions"], 3)
 
+    def test_session_tenant_ownership_isolation(self):
+        """Verify another tenant cannot read, append to, or clear a user's session."""
+        self.manager.append_turn("private_sess", "My secret?", "Secret answer.", tenant_id="alice")
+        self.assertEqual(len(self.manager.get_history("private_sess", tenant_id="alice")), 2)
+
+        with self.assertRaises(PermissionError):
+            self.manager.get_history("private_sess", tenant_id="bob")
+        with self.assertRaises(PermissionError):
+            self.manager.append_turn("private_sess", "Hijack", "No", tenant_id="bob")
+        with self.assertRaises(PermissionError):
+            self.manager.clear_session("private_sess", tenant_id="bob")
+
 
 if __name__ == "__main__":
     unittest.main()
+

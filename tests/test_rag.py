@@ -2,7 +2,6 @@
 Unit and Integration Tests for GroundDoc-RAG Chatbot.
 """
 
-import os
 import sys
 from pathlib import Path
 
