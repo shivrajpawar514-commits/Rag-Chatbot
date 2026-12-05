@@ -3181,9 +3181,13 @@ graph TD
   }
 
   async function promptApiKey() {
-    const entered = window.prompt('Enter your API / Admin Key (in dev, see data/.admin_key):', getAdminKey());
+    const entered = window.prompt('Enter your App / Admin Key (in dev, copy from data/.admin_key — do NOT enter your Google Gemini AIza... key here):', getAdminKey());
     if (entered === null) return;
     const trimmed = entered.trim();
+    if (trimmed.startsWith('AIza')) {
+      showToast('That looks like a Google Gemini key (AIza...). Put GOOGLE_API_KEY in .env; paste the key from data/.admin_key here.', false);
+      return;
+    }
     setAdminKey(trimmed);
     const input = document.getElementById('cfg-admin-key');
     if (input) input.value = trimmed;
