@@ -1468,8 +1468,16 @@
             <div class="diagnostics-section">
               <h4 class="section-title">Execution Latency</h4>
               <div class="telemetry-row">
+                <span class="telemetry-label">Query Routing:</span>
+                <span class="telemetry-value" id="t-route">0 ms</span>
+              </div>
+              <div class="telemetry-row">
                 <span class="telemetry-label">Document Retrieval:</span>
                 <span class="telemetry-value" id="t-retrieve">0 ms</span>
+              </div>
+              <div class="telemetry-row">
+                <span class="telemetry-label">Reranking:</span>
+                <span class="telemetry-value" id="t-rerank">0 ms</span>
               </div>
               <div class="telemetry-row">
                 <span class="telemetry-label">LLM Synthesis:</span>
@@ -1485,9 +1493,9 @@
               </div>
             </div>
 
-            <!-- RAG Triad Evaluator -->
+            <!-- Lexical Overlap Heuristics -->
             <div class="diagnostics-section">
-              <h4 class="section-title">RAG Triad Heuristic Scores</h4>
+              <h4 class="section-title">Lexical Overlap Heuristics (Non-Validated)</h4>
               <div class="gauges-container">
                 <div class="gauge-card">
                   <svg class="gauge-svg">
@@ -1495,7 +1503,7 @@
                     <circle class="gauge-fill relevance" id="g-relevance-ring" cx="30" cy="30" r="28" />
                   </svg>
                   <div class="gauge-text" id="g-relevance-val">-</div>
-                  <div class="gauge-label">Context Relevance</div>
+                  <div class="gauge-label">Context Overlap</div>
                 </div>
                 <div class="gauge-card">
                   <svg class="gauge-svg">
@@ -1503,7 +1511,7 @@
                     <circle class="gauge-fill grounded" id="g-grounded-ring" cx="30" cy="30" r="28" />
                   </svg>
                   <div class="gauge-text" id="g-grounded-val">-</div>
-                  <div class="gauge-label">Groundedness</div>
+                  <div class="gauge-label">Answer Overlap</div>
                 </div>
                 <div class="gauge-card">
                   <svg class="gauge-svg">
@@ -1511,7 +1519,7 @@
                     <circle class="gauge-fill answer" id="g-answer-ring" cx="30" cy="30" r="28" />
                   </svg>
                   <div class="gauge-text" id="g-answer-val">-</div>
-                  <div class="gauge-label">Answer Relevance</div>
+                  <div class="gauge-label">Query Overlap</div>
                 </div>
               </div>
             </div>
@@ -1573,7 +1581,7 @@
                   <thead>
                     <tr>
                       <th>Filename</th>
-                      <th>Type</th>
+                      <th>Status</th>
                       <th>Size</th>
                       <th>Chunks</th>
                       <th style="text-align: right;">Action</th>
@@ -2106,6 +2114,8 @@ graph TD
           statusEl.style.color = '#10b981';
         }
         showToast('✓ Valid administrative key saved!');
+        loadSystemConfig();
+        loadDocuments();
       } else {
         if (statusEl) {
           statusEl.textContent = '⚠ Invalid administrative key.';
@@ -2121,7 +2131,7 @@ graph TD
   // Load system config from backend
   async function loadSystemConfig() {
     try {
-      const res = await fetch(`${API_BASE}/api/config`);
+      const res = await fetch(`${API_BASE}/api/config`, { headers: getAuthHeaders() });
       if (res.ok) {
         sysConfig = await res.json();
         populateConfigForm();
@@ -2306,7 +2316,11 @@ graph TD
         if (data.mean_citation_verification_rate !== null && data.mean_citation_verification_rate !== undefined) {
           document.getElementById('eval-citation-rate').textContent = (data.mean_citation_verification_rate * 100).toFixed(1) + '%';
         }
-        document.getElementById('eval-abstain-acc').textContent = '100%';
+        if (data.mean_abstention_accuracy !== null && data.mean_abstention_accuracy !== undefined) {
+          document.getElementById('eval-abstain-acc').textContent = (data.mean_abstention_accuracy * 100).toFixed(1) + '%';
+        } else {
+          document.getElementById('eval-abstain-acc').textContent = '-';
+        }
         showToast('Evaluation benchmark complete!');
       } else {
         const err = await res.json();
@@ -2385,15 +2399,32 @@ graph TD
   // --- DOCUMENT MANAGER OPERATIONS ---
   async function loadDocuments() {
     try {
-      const res = await fetch(`${API_BASE}/api/documents`);
+      const res = await fetch(`${API_BASE}/api/documents`, { headers: getAuthHeaders() });
       if (res.ok) {
         const data = await res.json();
         renderDocumentsTable(data.documents);
         updateDocumentSummary(data.documents);
+      } else if (res.status === 401) {
+        const tbody = document.getElementById('docs-table-body');
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px 0;">Enter an API/Admin Key in Parameters to manage documents.</td></tr>`;
+        }
       }
     } catch (err) {
       console.error("Failed to load documents catalog", err);
     }
+  }
+
+  function renderStatusBadge(status, errorMessage) {
+    const colors = {
+      indexed: 'rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35)',
+      processing: 'rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35)',
+      uploaded: 'rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35)',
+      failed: 'rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35)'
+    };
+    const style = colors[status] || colors.uploaded;
+    const titleAttr = errorMessage ? `title="${escapeHtml(errorMessage)}"` : '';
+    return `<span style="padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: ${style};" ${titleAttr}>${escapeHtml(status || 'uploaded')}</span>`;
   }
 
   function renderDocumentsTable(documents) {
@@ -2406,21 +2437,79 @@ graph TD
     tbody.innerHTML = '';
     documents.forEach(doc => {
       const tr = document.createElement('tr');
-      
       const sizeKB = (doc.size_bytes / 1024).toFixed(1);
-      const mDate = new Date(doc.modified_at * 1000).toLocaleString();
+      const docId = doc.document_id || doc.name;
+      const retryBtn = doc.status === 'failed'
+        ? `<button class="btn" style="padding: 4px 8px; font-size: 11.5px; margin-right: 4px; background: rgba(99, 102, 241, 0.2); color: var(--primary);" onclick="retryDocument('${escapeHtml(docId)}')">Retry</button>`
+        : '';
 
       tr.innerHTML = `
-        <td class="tbl-filename">${escapeHtml(doc.name)}</td>
-        <td><span style="font-family: var(--font-mono); font-size: 11px;">${doc.extension}</span></td>
+        <td class="tbl-filename">${escapeHtml(doc.name)} <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">${escapeHtml(doc.extension)}</span>${doc.error_message ? `<div style="font-size: 11px; color: #f87171; margin-top: 2px;">${escapeHtml(doc.error_message)}</div>` : ''}</td>
+        <td>${renderStatusBadge(doc.status, doc.error_message)}</td>
         <td>${sizeKB} KB</td>
         <td><span style="color: var(--primary); font-weight: 600;">${doc.chunks_count}</span> chunks</td>
         <td style="text-align: right;">
-          <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11.5px;" onclick="deleteDocument('${escapeHtml(doc.name)}')">Delete</button>
+          ${retryBtn}
+          <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11.5px;" onclick="deleteDocument('${escapeHtml(docId)}', '${escapeHtml(doc.name)}')">Delete</button>
         </td>
       `;
       tbody.appendChild(tr);
+
+      if (doc.status === 'uploaded' || doc.status === 'processing') {
+        pollDocumentStatus(docId);
+      }
     });
+  }
+
+  const _activePolls = new Set();
+  function pollDocumentStatus(documentId) {
+    if (!documentId || _activePolls.has(documentId)) return;
+    _activePolls.add(documentId);
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/documents/${encodeURIComponent(documentId)}/status`, {
+          headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+          clearInterval(timer);
+          _activePolls.delete(documentId);
+          return;
+        }
+        const data = await res.json();
+        if (data.status === 'indexed' || data.status === 'failed') {
+          clearInterval(timer);
+          _activePolls.delete(documentId);
+          loadDocuments();
+          showToast(data.status === 'indexed'
+            ? `${data.filename} indexed (${data.chunks_indexed} chunks).`
+            : `${data.filename} failed: ${data.error_message}`, false);
+        }
+      } catch (e) {
+        clearInterval(timer);
+        _activePolls.delete(documentId);
+      }
+    }, 1500);
+  }
+
+  async function retryDocument(documentId) {
+    showToast('Retrying document indexing...', true);
+    try {
+      const res = await fetch(`${API_BASE}/api/documents/${encodeURIComponent(documentId)}/retry`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      hideToast();
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`Indexed ${data.filename} (${data.chunks_indexed} chunks).`);
+      } else {
+        showToast('Retry failed: ' + (data.detail || 'Error'));
+      }
+      loadDocuments();
+    } catch (err) {
+      hideToast();
+      showToast('Network error retrying ingestion.');
+    }
   }
 
   function updateDocumentSummary(documents) {
@@ -2432,12 +2521,13 @@ graph TD
   }
 
   // Delete document
-  async function deleteDocument(filename) {
-    if (!confirm(`Are you sure you want to delete "${filename}"? This will clear its file and vector chunks.`)) return;
+  async function deleteDocument(documentRef, displayName) {
+    const label = displayName || documentRef;
+    if (!confirm(`Are you sure you want to delete "${label}"? This will clear its file and vector chunks.`)) return;
     
-    showToast(`Deleting ${filename}...`, true);
+    showToast(`Deleting ${label}...`, true);
     try {
-      const res = await fetch(`${API_BASE}/api/documents/${encodeURIComponent(filename)}`, {
+      const res = await fetch(`${API_BASE}/api/documents/${encodeURIComponent(documentRef)}`, {
         method: 'DELETE',
         headers: getAuthHeaders()
       });
@@ -2489,7 +2579,7 @@ graph TD
   });
 
   async function uploadFile(file) {
-    showToast(`Uploading ${file.name}...`, true);
+    showToast(`Uploading & indexing ${file.name}...`, true);
     
     const formData = new FormData();
     formData.append('file', file);
@@ -2501,12 +2591,19 @@ graph TD
         body: formData
       });
       hideToast();
+      const data = await res.json();
       if (res.ok) {
-        showToast("Document uploaded successfully. Sync index to vectorize.");
+        if (data.status === 'indexed') {
+          showToast(`Indexed ${data.filename} (${data.chunks_indexed} chunks).`);
+        } else if (data.status === 'failed') {
+          showToast(`Upload saved, indexing failed: ${data.message}`, false);
+        } else {
+          showToast(data.message || "Document queued for indexing.");
+          if (data.document_id) pollDocumentStatus(data.document_id);
+        }
         loadDocuments();
       } else {
-        const data = await res.json();
-        showToast("Upload failed: " + (data.detail || "Unauthorized. Check Admin Key."));
+        showToast("Upload failed: " + (data.detail || "Unauthorized. Check Admin/API Key."));
       }
     } catch (err) {
       hideToast();
@@ -2589,7 +2686,9 @@ graph TD
       resultsDiv.innerHTML = `<div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 13.5px;"><div class="toast-spinner" style="display:inline-block; margin-bottom: 10px;"></div><br>Searching Chroma DB...</div>`;
       
       try {
-        const res = await fetch(`${API_BASE}/api/chunks?query=${encodeURIComponent(query)}`);
+        const res = await fetch(`${API_BASE}/api/chunks?query=${encodeURIComponent(query)}`, {
+          headers: getAuthHeaders()
+        });
         if (res.ok) {
           const data = await res.json();
           renderChunksExplorer(data.chunks);
@@ -2674,7 +2773,7 @@ graph TD
     try {
       const res = await fetch(`${API_BASE}/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ question: text, session_id: sessionId })
       });
       const data = await res.json();
@@ -2723,7 +2822,7 @@ graph TD
               <span style="font-weight: 600; color: var(--primary);">📄 ${escapeHtml(c.source)} <span style="color: var(--text-muted); font-size: 11px;">(Page ${c.page || 1}, ${escapeHtml(c.chunk_id || 'c0')})</span></span>
               ${verifiedBadge}
             </div>
-            ${c.excerpt ? `<div style="color: var(--text-secondary); font-size: 11px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">"${escapeHtml(c.excerpt)}"</div>` : ''}
+            ${c.excerpt ? `<details style="margin-top: 4px;"><summary style="color: var(--text-secondary); font-size: 11px; font-style: italic; cursor: pointer;">View cited passage snippet</summary><div style="color: var(--text-secondary); font-size: 11px; margin-top: 4px; line-height: 1.45;">"${escapeHtml(c.excerpt)}"</div></details>` : ''}
           </div>
         `;
       });
@@ -2790,11 +2889,15 @@ graph TD
   // --- RAG REAL-TIME DIAGNOSTIC LOADER ---
   function updateDiagnostics(diagnostics, question, answer) {
     // 1. Latency telemetry
-    const rTime = diagnostics.retrieval_latency_ms;
-    const gTime = diagnostics.generation_latency_ms;
-    const totalTime = diagnostics.total_latency_ms;
+    const routeTime = diagnostics.routing_latency_ms || 0;
+    const rTime = diagnostics.retrieval_latency_ms || 0;
+    const rerankTime = diagnostics.reranking_latency_ms || 0;
+    const gTime = diagnostics.generation_latency_ms || 0;
+    const totalTime = diagnostics.total_latency_ms || 0;
 
+    if (document.getElementById('t-route')) document.getElementById('t-route').textContent = `${routeTime} ms`;
     document.getElementById('t-retrieve').textContent = `${rTime} ms`;
+    if (document.getElementById('t-rerank')) document.getElementById('t-rerank').textContent = `${rerankTime} ms`;
     document.getElementById('t-gen').textContent = `${gTime} ms`;
     document.getElementById('t-total').textContent = `${totalTime} ms`;
 
@@ -2859,11 +2962,14 @@ graph TD
       hybridBox.style.display = 'none';
     }
 
-    // 5. Evaluation Triad Gauges
-    const metrics = diagnostics.metrics || { context_relevance: 0, groundedness: 0, answer_relevance: 0 };
-    setCircularGauge('relevance', metrics.context_relevance);
-    setCircularGauge('grounded', metrics.groundedness);
-    setCircularGauge('answer', metrics.answer_relevance);
+    // 5. Lexical Overlap Heuristic Gauges
+    const metrics = diagnostics.metrics || { lexical_context_overlap: 0, lexical_answer_overlap: 0, lexical_query_overlap: 0 };
+    const ctxVal = metrics.lexical_context_overlap ?? metrics.context_relevance ?? 0;
+    const ansVal = metrics.lexical_answer_overlap ?? metrics.groundedness ?? 0;
+    const qVal = metrics.lexical_query_overlap ?? metrics.answer_relevance ?? 0;
+    setCircularGauge('relevance', ctxVal);
+    setCircularGauge('grounded', ansVal);
+    setCircularGauge('answer', qVal);
 
     // 6. Retrieved Chunks
     const chunkList = document.getElementById('t-chunk-list');
@@ -2893,9 +2999,9 @@ graph TD
     sessionQueryHistory.push({
       question: question,
       latency: totalTime,
-      relevance: metrics.context_relevance,
-      grounded: metrics.groundedness,
-      answer: metrics.answer_relevance
+      relevance: ctxVal,
+      grounded: ansVal,
+      answer: qVal
     });
   }
 
