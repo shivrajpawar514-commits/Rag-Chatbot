@@ -365,8 +365,13 @@ def chat(
 
     try:
         pipeline = get_pipeline()
-    except RuntimeError:
+    except RuntimeError as e:
         logger.error("Pipeline initialization error req_id=%s", req_id)
+        if "GOOGLE_API_KEY" in str(e):
+            raise HTTPException(
+                status_code=503,
+                detail="GOOGLE_API_KEY is not configured. Add it to .env and restart the server.",
+            )
         raise HTTPException(status_code=500, detail=f"Service configuration error (ref: {req_id}).")
 
     try:

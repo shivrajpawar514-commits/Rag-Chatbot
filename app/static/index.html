@@ -1371,9 +1371,14 @@
   <main>
     <div class="top-navbar">
       <h2 id="navbar-title">Chat Sandbox</h2>
-      <div class="api-status">
-        <span class="status-dot"></span>
-        <span>RAG Engine Online</span>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button id="navbar-auth-btn" onclick="promptApiKey()" style="background: rgba(99, 102, 241, 0.14); color: var(--primary); border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;">
+          🔑 Set API Key
+        </button>
+        <div class="api-status">
+          <span class="status-dot"></span>
+          <span>RAG Engine Online</span>
+        </div>
       </div>
     </div>
 
@@ -2114,6 +2119,7 @@ graph TD
           statusEl.style.color = '#10b981';
         }
         showToast('✓ Valid administrative key saved!');
+        refreshAuthStatus();
         loadSystemConfig();
         loadDocuments();
       } else {
@@ -3148,8 +3154,49 @@ graph TD
       .replace(/'/g, "&#039;");
   }
 
+  function updateAuthButtonState(isAuth) {
+    const btn = document.getElementById('navbar-auth-btn');
+    if (!btn) return;
+    if (isAuth) {
+      btn.textContent = '🔑 Authenticated';
+      btn.style.background = 'rgba(16, 185, 129, 0.15)';
+      btn.style.color = '#10b981';
+      btn.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+    } else {
+      btn.textContent = '🔑 Set API Key';
+      btn.style.background = 'rgba(245, 158, 11, 0.15)';
+      btn.style.color = '#fbbf24';
+      btn.style.borderColor = 'rgba(245, 158, 11, 0.35)';
+    }
+  }
+
+  async function refreshAuthStatus() {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/status`, { headers: getAuthHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        updateAuthButtonState(Boolean(data.is_authenticated));
+      }
+    } catch (e) {}
+  }
+
+  async function promptApiKey() {
+    const entered = window.prompt('Enter your API / Admin Key (in dev, see data/.admin_key):', getAdminKey());
+    if (entered === null) return;
+    const trimmed = entered.trim();
+    setAdminKey(trimmed);
+    const input = document.getElementById('cfg-admin-key');
+    if (input) input.value = trimmed;
+    await refreshAuthStatus();
+    loadSystemConfig();
+    loadDocuments();
+    if (activeTab === 'docs') searchChunks('');
+    showToast(trimmed ? 'API key updated.' : 'API key cleared.');
+  }
+
   // Initialize Page configurations on window ready
   window.addEventListener('DOMContentLoaded', () => {
+    refreshAuthStatus();
     loadSystemConfig();
     loadDocuments();
   });
