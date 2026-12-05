@@ -1663,8 +1663,9 @@
                 <div class="form-group">
                   <label for="cfg-model">Large Language Model</label>
                   <select id="cfg-model" class="form-control-input" style="background-color: var(--bg-input);">
-                    <option value="gemini-2.5-flash">gemini-2.5-flash (Standard & Fast)</option>
-                    <option value="gemini-2.5-pro">gemini-2.5-pro (Advanced Reasoning)</option>
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast & Recommended)</option>
+                    <option value="gemini-3.5-flash">gemini-3.5-flash (Balanced)</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash (Latest Flash)</option>
                   </select>
                 </div>
 
@@ -2150,7 +2151,7 @@ graph TD
 
   // Fill forms using config data
   function populateConfigForm() {
-    document.getElementById('cfg-model').value = sysConfig.llm_model || 'gemini-2.5-flash';
+    document.getElementById('cfg-model').value = sysConfig.llm_model || 'gemini-3.5-flash-lite';
     document.getElementById('cfg-temp').value = sysConfig.llm_temperature ?? 0.1;
     document.getElementById('val-temp').textContent = sysConfig.llm_temperature ?? 0.1;
     document.getElementById('cfg-topk').value = sysConfig.retrieval_top_k ?? 4;
@@ -2461,7 +2462,7 @@ graph TD
       `;
       tbody.appendChild(tr);
 
-      if (doc.status === 'uploaded' || doc.status === 'processing') {
+      if (doc.status === 'processing') {
         pollDocumentStatus(docId);
       }
     });
